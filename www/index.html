@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffb4c8">
+<title>SmartPet</title>
+<style>
+:root{
+  --ink:#3b2f4a; --soft:#7a6a8a; --card:#ffffff; --pink:#ff7aa2; --pink2:#ffd1dc;
+  --purple:#9b7bff; --mint:#5fd3b3; --gold:#ffc94d; --bg:#fff6f9;
+  --r:22px; --shadow:0 6px 20px rgba(90,40,90,.12);
+  font-family: ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Quicksand",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top)}
+.screen.on{display:flex}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+h1,h2,h3{margin:.2em 0}
+.btn{background:linear-gradient(180deg,#ff8fb3,#ff6b98);color:#fff;font-weight:800;padding:14px 22px;border-radius:999px;box-shadow:0 4px 0 #e0507c,0 8px 18px rgba(255,107,152,.35);font-size:17px;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0507c}
+.btn.alt{background:linear-gradient(180deg,#b39bff,#8f6cff);box-shadow:0 4px 0 #6d4fe0,0 8px 18px rgba(143,108,255,.3)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 3px 0 #e8dcef}
+.btn.small{padding:8px 14px;font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.field label{font-weight:800;font-size:14px;color:var(--soft)}
+.field input,.field select,.field textarea{border:2px solid #f0e2ef;border-radius:14px;padding:12px 14px;background:#fff;font-size:16px;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--pink)}
+.row{display:flex;gap:10px;align-items:center}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.muted{color:var(--soft);font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;box-shadow:0 2px 0 #f0e2ef;font-size:15px}
+
+/* ---------- setup / pick ---------- */
+.hero{padding:22px 20px 10px;text-align:center}
+.hero h1{font-size:30px}
+.pickgrid{display:grid;gap:16px;padding:16px}
+.kidcard{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:26px;background:#fff;box-shadow:var(--shadow);text-align:left}
+.kidcard .mini{width:96px;height:104px;flex:none;border-radius:20px;overflow:hidden}
+.kidcard b{font-size:22px}
+
+/* ---------- home ---------- */
+#scr-home{background:var(--bg)}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.topbar .name{flex:1;min-width:0}
+.topbar .name b{font-size:20px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-badge{font-size:12px;font-weight:800;color:#fff;background:var(--purple);border-radius:999px;padding:2px 10px}
+.iconbtn{width:42px;height:42px;border-radius:14px;background:#fff;box-shadow:0 3px 0 #f0e2ef;display:grid;place-items:center;font-size:20px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 12px}
+.stat{background:#fff;border-radius:16px;padding:8px 10px;box-shadow:0 2px 0 #f0e2ef}
+.stat .lbl{font-size:12px;font-weight:800;color:var(--soft);display:flex;justify-content:space-between}
+.bar{height:10px;border-radius:99px;background:#f3e8f2;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .6s}
+.scene{position:relative;flex:1;margin:10px 12px;border-radius:28px;overflow:hidden;min-height:250px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.05)}
+.scene .sky{position:absolute;inset:0}
+.scene .floor{position:absolute;left:0;right:0;bottom:0;height:30%}
+.scene .decor{position:absolute;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.08))}
+#catWrap{position:absolute;left:50%;bottom:4%;height:82%;aspect-ratio:300/360;transform:translateX(-50%);transition:height .8s}
+#catWrap svg{width:100%;height:100%;overflow:visible}
+.bubble{pointer-events:none;position:absolute;left:50%;top:5%;transform:translateX(-50%) scale(.6);opacity:0;background:#fff;border-radius:18px;padding:10px 14px;font-weight:700;max-width:80%;text-align:center;box-shadow:0 6px 14px rgba(0,0,0,.12);transition:all .25s;z-index:5;font-size:15px}
+.bubble.on{opacity:1;transform:translateX(-50%) scale(1)}
+.bubble:after{content:"";position:absolute;bottom:-9px;left:50%;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+.heart{position:absolute;font-size:26px;pointer-events:none;animation:floatUp 1.4s ease-out forwards;z-index:6}
+@keyframes floatUp{from{opacity:1;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(var(--dx,0px),-140px) scale(1.3)}}
+#yarn{position:absolute;bottom:8%;font-size:40px;left:-60px;display:none;z-index:4}
+#yarn.go{display:block;animation:roll 2.6s ease-in-out forwards}
+@keyframes roll{0%{left:-60px;transform:rotate(0)}45%{left:62%;transform:rotate(540deg)}70%{left:30%;transform:rotate(200deg)}100%{left:110%;transform:rotate(900deg)}}
+.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:0 12px}
+.act{background:#fff;border-radius:18px;padding:10px 2px 8px;box-shadow:0 4px 0 #f0e2ef;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:12px}
+.act span{font-size:28px}
+.act:active{transform:translateY(3px);box-shadow:0 1px 0 #f0e2ef}
+.act.hot{background:linear-gradient(180deg,#fff,#ffe3ec);box-shadow:0 4px 0 #ffb3c9;animation:nudge 2s infinite}
+@keyframes nudge{0%,100%{transform:none}50%{transform:translateY(-3px)}}
+.foodstrip{display:flex;gap:6px;justify-content:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.food{font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:#fff;color:var(--soft);box-shadow:0 2px 0 #f0e2ef}
+.food.done{background:var(--mint);color:#fff;box-shadow:0 2px 0 #3fb393}
+
+/* cat animation */
+.tail{transform-origin:212px 288px;animation:swish 3.2s ease-in-out infinite}
+@keyframes swish{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+.fast .tail{animation-duration:.7s}
+.body-g{transform-origin:150px 320px;animation:breathe 3.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.018,1.01)}}
+.eyes{transform-box:fill-box;transform-origin:center;transition:transform .09s}
+.blink .eyes{transform:scaleY(.08)}
+.head{transform-origin:150px 200px;transition:transform .5s}
+.earR{transform-origin:200px 90px}.earL{transform-origin:100px 90px}
+.twitch .earR{animation:twitch .35s 2}
+@keyframes twitch{50%{transform:rotate(14deg)}}
+.pupil{transition:transform .4s}
+.lookL .pupil{transform:translateX(-6px)}.lookR .pupil{transform:translateX(6px)}
+.groom .head{transform:rotate(-12deg) translateY(6px)}
+.tilt .head{transform:rotate(10deg)}
+.act-jump{animation:jump .6s ease-out}
+@keyframes jump{30%{transform:translate(-50%,-22%) scaleY(1.05)}60%{transform:translate(-50%,0) scaleY(.92)}100%{transform:translate(-50%,0)}}
+.act-stretch{animation:stretch 1.4s ease-in-out}
+@keyframes stretch{40%{transform:translateX(-50%) scale(1.12,.86)}70%{transform:translateX(-50%) scale(.95,1.06)}}
+.act-wiggle{animation:wiggle .5s 3}
+@keyframes wiggle{25%{transform:translateX(-50%) rotate(-4deg)}75%{transform:translateX(-50%) rotate(4deg)}}
+.act-spin{animation:spin .9s ease-in-out}
+@keyframes spin{to{transform:translateX(-50%) rotateY(360deg)}}
+.wise{filter:drop-shadow(0 0 14px rgba(255,214,90,.75))}
+.zzz{animation:zz 2.4s infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,10px)}40%{opacity:1}100%{opacity:0;transform:translate(14px,-18px)}}
+
+/* ---------- sheets ---------- */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);padding-top:env(safe-area-inset-top)}
+.sheet.on{transform:none}
+.sheethead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:2px solid #f6e7f1;background:#fff}
+.sheethead b{flex:1;font-size:19px}
+.sheetbody{flex:1;overflow-y:auto;padding:14px}
+
+/* chat */
+#msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;padding:11px 14px;border-radius:20px;line-height:1.4;font-size:16px;white-space:pre-wrap;word-wrap:break-word}
+.msg.u{align-self:flex-end;background:linear-gradient(180deg,#ff8fb3,#ff6b98);color:#fff;border-bottom-right-radius:6px}
+.msg.p{align-self:flex-start;background:#fff;box-shadow:0 2px 0 #f0e2ef;border-bottom-left-radius:6px}
+.msg .tag{display:block;font-size:11px;font-weight:800;opacity:.8;margin-bottom:3px}
+.msg .say{font-size:13px;margin-left:6px;opacity:.6}
+.typing{align-self:flex-start;color:var(--soft);font-weight:700;font-size:14px;padding:4px 8px}
+.topics{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto}
+.topic{flex:none;padding:7px 12px;border-radius:999px;background:#fff;font-weight:800;font-size:13px;box-shadow:0 2px 0 #f0e2ef}
+.topic.sel{background:var(--purple);color:#fff;box-shadow:0 2px 0 #6d4fe0}
+.topic.done:after{content:" ✓"}
+.composer{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+.composer textarea{flex:1;border:2px solid #f0e2ef;border-radius:22px;padding:11px 16px;resize:none;max-height:120px;font-size:16px;outline:none;background:#fff}
+.composer .btn{padding:0 18px}
+
+/* story cards */
+.storygrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.story{border-radius:24px;padding:16px 12px;text-align:center;box-shadow:var(--shadow);background:#fff;position:relative}
+.story span{font-size:42px;display:block}
+.story b{display:block;font-size:17px;margin:4px 0}
+.story small{color:var(--soft);font-size:13px}
+.story.done{background:linear-gradient(180deg,#e6fff6,#c9f7e7)}
+.story.done:after{content:"✓ Fed!";position:absolute;top:10px;right:12px;font-weight:900;color:#2fa883;font-size:13px}
+
+/* wardrobe */
+.ward-preview{height:230px;border-radius:24px;position:relative;overflow:hidden;margin-bottom:10px}
+.ward-preview .catbox{position:absolute;left:50%;bottom:3%;height:88%;aspect-ratio:300/360;transform:translateX(-50%)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.tab{flex:none;padding:8px 14px;border-radius:999px;background:#fff;font-weight:800;font-size:14px;box-shadow:0 2px 0 #f0e2ef}
+.tab.sel{background:var(--pink);color:#fff;box-shadow:0 2px 0 #e0507c}
+.items{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+.item{background:#fff;border-radius:18px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;box-shadow:0 3px 0 #f0e2ef;position:relative;border:3px solid transparent}
+.item small{font-size:10px;font-weight:800;color:var(--soft);margin-top:2px;text-align:center;line-height:1.1}
+.item.sel{border-color:var(--pink)}
+.item.locked{opacity:.45}
+.item .price{position:absolute;top:3px;right:5px;font-size:10px;font-weight:900;color:#c48a00}
+.swatch{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.buybar{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0;min-height:44px}
+
+/* parent */
+.ptabs{display:flex;gap:6px;margin-bottom:12px}
+.flag{border-left:6px solid #ccc;padding:10px 12px;border-radius:14px;background:#fff;margin-bottom:10px;box-shadow:0 2px 0 #f0e2ef}
+.flag.high{border-color:#ff3b5c}.flag.medium{border-color:#ffa53b}.flag.low{border-color:#c9c3d6}
+.flag.reviewed{opacity:.55}
+.flag .ex{background:#faf5fb;border-radius:10px;padding:8px;margin-top:6px;font-size:14px}
+.memitem{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #eee;font-size:14px}
+.memitem span{flex:1}
+details{margin-top:8px}summary{font-weight:800;cursor:pointer}
+.log{max-height:260px;overflow:auto;font-size:13px;background:#faf5fb;border-radius:12px;padding:8px;margin-top:6px}
+
+/* modal / pin / celebrate / toast */
+.modal{position:fixed;inset:0;background:rgba(60,30,70,.45);z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex}
+.modal .card{width:100%;max-width:360px;text-align:center}
+.pindots{display:flex;gap:12px;justify-content:center;margin:14px 0}
+.pindots i{width:16px;height:16px;border-radius:50%;background:#eee}
+.pindots i.f{background:var(--pink)}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pinpad button{background:#faf3fa;border-radius:16px;padding:14px 0;font-size:22px;font-weight:800}
+#celebrate .card{background:linear-gradient(180deg,#fff,#fff0f6)}
+#celebrate .big{font-size:60px}
+.confetti{position:fixed;top:-20px;font-size:22px;z-index:60;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:70;transition:all .3s;max-width:90%;text-align:center;font-size:14px}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.notice{background:#fff7e0;border-radius:14px;padding:10px 12px;font-size:13px;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ================= FIRST-RUN SETUP (parent) ================= -->
+<section id="scr-setup" class="screen scroll">
+  <div class="hero"><div style="font-size:64px">🐱</div><h1>SmartPet</h1><p class="muted">Parent setup — takes 2 minutes. You can change everything later in the 🔒 Parent area.</p></div>
+  <div style="padding:0 16px 40px">
+    <div class="card">
+      <h3>1. Parent PIN</h3>
+      <p class="muted">Protects settings, alerts and chat history.</p>
+      <div class="field"><label>4-digit PIN</label><input id="su-pin" inputmode="numeric" maxlength="4" type="password" placeholder="••••"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>2. Your kids</h3>
+      <div id="su-kids"></div>
+      <button class="btn ghost small" id="su-addkid">+ Add another child</button>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>3. Pet brain (AI)</h3>
+      <p class="muted">Paste a Claude API key from console.anthropic.com. Without it the pet still works, but only with simple cat replies.</p>
+      <div class="field"><label>Claude API key (optional now)</label><input id="su-key" placeholder="sk-ant-..." autocomplete="off"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>4. Alerts to your phone</h3>
+      <p class="muted">Optional now. WhatsApp, email or Telegram — steps are in the Parent area → Settings.</p>
+    </div>
+    <div style="text-align:center;margin-top:20px"><button class="btn" id="su-done">Let's go! 🐾</button></div>
+  </div>
+</section>
+
+<!-- ================= PICK KID ================= -->
+<section id="scr-pick" class="screen">
+  <div class="topbar"><div class="name"><b>Who's playing? 🐾</b></div><button class="iconbtn" id="pick-parent" aria-label="Parent area">🔒</button></div>
+  <div class="pickgrid scroll" id="pickgrid"></div>
+</section>
+
+<!-- ================= ADOPT ================= -->
+<section id="scr-adopt" class="screen scroll">
+  <div class="hero" style="padding-bottom:0"><h1 id="adopt-title">Adopt your kitten!</h1><p class="muted">Pick a look. You can dress it up later.</p></div>
+  <div style="padding:0 16px 30px">
+    <div class="ward-preview" id="adopt-preview"></div>
+    <div class="field"><label>Kitten's name</label><input id="adopt-name" maxlength="16" placeholder="e.g. Mochi"></div>
+    <div class="field"><label>Fur</label><div class="row" id="adopt-fur" style="flex-wrap:wrap"></div></div>
+    <div class="field"><label>Pattern</label><div class="row" id="adopt-pat" style="flex-wrap:wrap"></div></div>
+    <div class="field"><label>Eyes</label><div class="row" id="adopt-eyes" style="flex-wrap:wrap"></div></div>
+    <div style="text-align:center;margin-top:16px"><button class="btn" id="adopt-go">Adopt! 💕</button></div>
+  </div>
+</section>
+
+<!-- ================= HOME ================= -->
+<section id="scr-home" class="screen">
+  <div class="topbar">
+    <button class="iconbtn" id="home-back" aria-label="Switch player">👥</button>
+    <div class="name"><b id="h-petname">Mochi</b><span class="stage-badge" id="h-stage">Kitten</span></div>
+    <span class="pill">🪙 <span id="h-coins">0</span></span>
+    <span class="pill">🔥 <span id="h-streak">0</span></span>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="lbl"><span>😊 Happy</span><span id="v-happy"></span></div><div class="bar"><i id="b-happy" style="background:linear-gradient(90deg,#ff9ec0,#ff6b98)"></i></div></div>
+    <div class="stat"><div class="lbl"><span>🍽️ Full</span><span id="v-full"></span></div><div class="bar"><i id="b-full" style="background:linear-gradient(90deg,#ffe08a,#ffb84d)"></i></div></div>
+    <div class="stat"><div class="lbl"><span>⭐ Grow</span><span id="v-xp"></span></div><div class="bar"><i id="b-xp" style="background:linear-gradient(90deg,#c3b1ff,#8f6cff)"></i></div></div>
+  </div>
+  <div class="scene" id="scene">
+    <div class="sky"></div><div class="floor"></div><div id="decor"></div>
+    <div class="bubble" id="bubble"></div>
+    <div id="catWrap"></div>
+    <div id="yarn">🧶</div>
+  </div>
+  <div class="actions">
+    <button class="act" id="a-pet"><span>🤚</span>Pet</button>
+    <button class="act" id="a-play"><span>🧶</span>Play</button>
+    <button class="act" id="a-story"><span>📖</span>Feed</button>
+    <button class="act" id="a-chat"><span>💬</span>Chat</button>
+    <button class="act" id="a-ward"><span>👗</span>Style</button>
+  </div>
+  <div class="foodstrip" id="foodstrip"></div>
+</section>
+
+<!-- ================= CHAT SHEET ================= -->
+<div class="sheet" id="sh-chat">
+  <div class="sheethead"><button class="iconbtn" data-close>⬇️</button><b id="chat-title">Chat</b><span class="pill" style="font-size:13px" id="chat-stage"></span></div>
+  <div id="msgs"></div>
+  <div class="topics" id="topics"></div>
+  <div class="composer"><textarea id="chat-in" rows="1" placeholder="Tell me anything…"></textarea><button class="btn" id="chat-send">➤</button></div>
+</div>
+
+<!-- ================= STORY (daily check-in) ================= -->
+<div class="sheet" id="sh-story">
+  <div class="sheethead"><button class="iconbtn" data-close>⬇️</button><b>Feed <span class="pn"></span> your day 📖</b></div>
+  <div class="sheetbody">
+    <p class="muted" id="story-intro"></p>
+    <div class="storygrid" id="storygrid"></div>
+    <div class="notice" id="story-bonus"></div>
+  </div>
+</div>
+
+<!-- ================= WARDROBE ================= -->
+<div class="sheet" id="sh-ward">
+  <div class="sheethead"><button class="iconbtn" data-close>⬇️</button><b>Style <span class="pn"></span></b><span class="pill">🪙 <span id="w-coins">0</span></span></div>
+  <div class="sheetbody">
+    <div class="ward-preview" id="ward-preview"></div>
+    <div class="buybar" id="buybar"></div>
+    <div class="tabs" id="wtabs"></div>
+    <div class="items" id="witems"></div>
+    <div class="field" style="margin-top:16px"><label>Pet's name</label><input id="w-name" maxlength="16"></div>
+  </div>
+</div>
+
+<!-- ================= PARENT ================= -->
+<div class="sheet" id="sh-parent">
+  <div class="sheethead"><button class="iconbtn" data-close>✖️</button><b>🔒 Parent area</b></div>
+  <div class="sheetbody">
+    <div class="ptabs"><button class="tab sel" data-pt="alerts">🚩 Alerts</button><button class="tab" data-pt="kids">👧 Kids</button><button class="tab" data-pt="settings">⚙️ Settings</button></div>
+    <div id="pt-alerts"></div>
+    <div id="pt-kids" style="display:none"></div>
+    <div id="pt-settings" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+<div class="modal" id="pinmodal"><div class="card">
+  <h3>Parent PIN</h3><div class="pindots" id="pindots"><i></i><i></i><i></i><i></i></div>
+  <div class="pinpad" id="pinpad"></div>
+  <button class="btn ghost small" style="margin-top:12px" id="pin-cancel">Cancel</button>
+</div></div>
+<div class="modal" id="celebrate"><div class="card"><div class="big" id="cel-emoji">🎉</div><h2 id="cel-title"></h2><p id="cel-text"></p><button class="btn" id="cel-ok">Yay!</button></div></div>
+<div id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   SmartPet — a caring AI cat for each child.
+   All data stays on this device (localStorage). AI calls go to the
+   Claude API with the parent's key; alerts go to the parent by WhatsApp, email and/or Telegram.
+   ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const yesterday = () => { const d=new Date(); d.setDate(d.getDate()-1); return today(d); };
+const clamp = (v,a=0,b=100) => Math.max(a,Math.min(b,v));
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+
+/* ---------------- game data ---------------- */
+const STAGES = [
+  {name:'Kitten',    xp:0,    mem:6,  scale:.70, help:'You are a tiny kitten: playful, simple, short answers, lots of meows and cheering. You only remember a few things so far.'},
+  {name:'Young Cat', xp:200,  mem:15, scale:.82, help:'You are a young cat: you remember what they share, ask a kind follow-up question, and give one simple tip when it helps.'},
+  {name:'Grown Cat', xp:800,  mem:30, scale:.93, help:'You are a grown cat: you notice patterns in what they share across days, and help them make small, concrete plans for school, friends and health. You give study tips and explain things clearly.'},
+  {name:'Wise Cat',  xp:2000, mem:60, scale:1.0, help:'You are a wise old cat and a thoughtful coach: you link today to their past progress, celebrate growth, help set and review small goals, and ask reflective questions.'}
+];
+const TOPICS = {
+  academic:{e:'📚', t:'School',   q7:'What did you learn or do at school today?', q14:'How did school or studying go today?'},
+  social:  {e:'🤝', t:'Friends',  q7:'Who did you play or talk with today?',        q14:'How were things with friends and family today?'},
+  health:  {e:'💪', t:'Health',   q7:'Did you run, play, eat yummy food or sleep well?', q14:'How did you look after your body today — sleep, food, exercise?'},
+  feelings:{e:'💖', t:'Feelings', q7:'How did you feel today? Happy, sad, excited?', q14:"What's on your mind? Any feelings you want to share?"}
+};
+const FURS = [
+  {id:'#f4a261',n:'Ginger',p:0},{id:'#f3e3c3',n:'Cream',p:0},{id:'#a3adb9',n:'Grey',p:0},{id:'#45434f',n:'Black',p:0},
+  {id:'#fbfbfb',n:'White',p:0},{id:'#a47148',n:'Brown',p:0},{id:'#c9b6e8',n:'Lilac',p:40},{id:'#f9b6cb',n:'Pink',p:40},
+  {id:'#a8e6cf',n:'Mint',p:40},{id:'#8ec5ff',n:'Sky',p:60,st:1}
+];
+const PATTERNS = [{id:'solid',n:'Plain',e:'⚪'},{id:'tabby',n:'Tabby',e:'🐯'},{id:'tuxedo',n:'Tuxedo',e:'🤵'},{id:'spots',n:'Spots',e:'🐆'},{id:'calico',n:'Calico',e:'🎨'},{id:'siamese',n:'Siamese',e:'🌗'}];
+const EYES = [{id:'#4cc9f0',n:'Blue'},{id:'#7bc950',n:'Green'},{id:'#f9c74f',n:'Amber'},{id:'#b388eb',n:'Violet',p:20},{id:'#ff8fab',n:'Rose',p:20}];
+const OUTFITS = [{id:'none',n:'None',e:'🚫',p:0},{id:'hoodie',n:'Hoodie',e:'🧥',p:0},{id:'dress',n:'Dress',e:'👗',p:20},{id:'sweater',n:'Sweater',e:'🧶',p:30},{id:'uniform',n:'School',e:'👔',p:40},{id:'cape',n:'Hero cape',e:'🦸',p:60,st:1}];
+const ACC = {
+  head:[{id:'none',n:'None',e:'🚫',p:0},{id:'beanie',n:'Beanie',e:'🧢',p:0},{id:'party',n:'Party',e:'🥳',p:25},{id:'headphones',n:'Phones',e:'🎧',p:40},{id:'wizard',n:'Wizard',e:'🧙',p:60,st:1},{id:'crown',n:'Crown',e:'👑',p:90,st:2}],
+  face:[{id:'none',n:'None',e:'🚫',p:0},{id:'glasses',n:'Glasses',e:'👓',p:15},{id:'sunglasses',n:'Shades',e:'🕶️',p:30}],
+  neck:[{id:'none',n:'None',e:'🚫',p:0},{id:'bell',n:'Bell',e:'🔔',p:0},{id:'scarf',n:'Scarf',e:'🧣',p:20},{id:'bowtie',n:'Bow tie',e:'🎀',p:25}],
+  ear: [{id:'none',n:'None',e:'🚫',p:0},{id:'bow',n:'Bow',e:'🎀',p:0},{id:'flower',n:'Flower',e:'🌸',p:15},{id:'star',n:'Star clip',e:'⭐',p:35}]
+};
+const BGS = [
+  {id:'room',  n:'Cozy room',e:'🏠',p:0,  sky:'linear-gradient(#fff1e6,#fde2e4)', floor:'linear-gradient(#e9c49f,#d9ad83)', decor:[['🪟',8,10,46],['🪴',82,50,44],['🖼️',62,8,34]]},
+  {id:'garden',n:'Garden',   e:'🌷',p:20, sky:'linear-gradient(#bde0fe,#e6f6ff)', floor:'linear-gradient(#9ee2b8,#74c69d)', decor:[['☁️',10,8,44],['☁️',70,14,34],['🌷',6,72,34],['🌼',84,74,30],['🦋',78,30,26]]},
+  {id:'beach', n:'Beach',    e:'🏖️',p:40, sky:'linear-gradient(#7fd8ee,#d3f5fb)', floor:'linear-gradient(#ffeaa7,#f9d77e)', decor:[['☀️',80,6,48],['🌴',4,36,70],['🐚',82,80,26],['🌊',60,62,30]]},
+  {id:'night', n:'Starry',   e:'🌙',p:50,st:1, sky:'linear-gradient(#1d1b45,#43407e)', floor:'linear-gradient(#34306a,#26234f)', decor:[['🌙',78,6,46],['✨',12,12,26],['⭐',40,6,20],['✨',60,24,18],['⭐',22,34,16]]},
+  {id:'castle',n:'Castle',   e:'🏰',p:100,st:2, sky:'linear-gradient(#ffd6ff,#e7c6ff)', floor:'linear-gradient(#cdb8ff,#b29cff)', decor:[['🏰',70,22,64],['🌈',2,6,54],['✨',40,10,22]]},
+  {id:'space', n:'Space',    e:'🚀',p:150,st:3, sky:'linear-gradient(#0b0c2a,#2b1055)', floor:'linear-gradient(#5a4fb0,#3d3489)', decor:[['🪐',74,8,52],['🚀',6,14,40],['🌟',48,6,22],['🌍',10,60,34]]}
+];
+const KID_EYES_DEFAULT = '#4cc9f0';
+
+/* ---------------- storage ---------------- */
+const KEY = 'smartpet_v1';
+let S;
+function blankState(){
+  return {parent:{pin:'',apiKey:'',model:'claude-haiku-5-5',tgToken:'',tgChat:'',waPhone:'',waKey:'',mailUrl:'',mailSecret:'',threshold:'medium',setupDone:false}, kids:[], flags:[], outbox:[]};
+}
+function load(){ try{ S = JSON.parse(localStorage.getItem(KEY)) || blankState(); }catch(e){ S = blankState(); } }
+let saveT; function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem(KEY, JSON.stringify(S));}catch(e){toast('Storage full — clear some chat history in Parent area');} },150); }
+function newKid(name, age){
+  return {id:'k'+Date.now()+Math.floor(Math.random()*999), name, age:+age||8, lang:'en', pet:null, memory:[], chat:[],
+          daily:{date:'',pets:0,plays:0,chatXp:0}, checkin:{date:'',done:{}}, streak:0, lastCheckin:''};
+}
+function newPet(name, look){
+  return {name, look:Object.assign({fur:'#f4a261',pattern:'tabby',eyes:KID_EYES_DEFAULT,outfit:'none',head:'none',face:'none',neck:'bell',ear:'bow',bg:'room'}, look),
+          xp:0, coins:25, happy:75, full:60, lastTick:Date.now(), born:Date.now(),
+          owned:['fur:'+look.fur,'eyes:'+look.eyes,'outfit:none','outfit:hoodie','head:none','head:beanie','face:none','neck:none','neck:bell','ear:none','ear:bow','bg:room']};
+}
+
+/* ---------------- colour helper ---------------- */
+function shade(hex, amt){
+  let n=parseInt(hex.slice(1),16), r=clamp((n>>16)+amt,0,255), g=clamp(((n>>8)&255)+amt,0,255), b=clamp((n&255)+amt,0,255);
+  return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);
+}
+
+/* ======================================================================
+   CAT ARTWORK (SVG) — layered so every look/outfit/accessory combines
+   ====================================================================== */
+let uidN=0;
+function catSVG(look, mood='happy', stage=0){
+  const u='c'+(uidN++), L=look, fur=L.fur, dk=shade(fur,-55), ol=shade(fur,-70), lt=shade(fur,35);
+  const isDarkFur = parseInt(fur.slice(1,3),16) < 90;
+  const pink='#ff9fb2', line = isDarkFur ? '#1c1a22' : '#3a2d3a';
+  const pat=L.pattern, white='#ffffff';
+  const point = pat==='siamese' ? shade(fur,-90) : fur;
+  const belly = (pat==='tuxedo'||pat==='calico') ? white : lt;
+  const pawCol = pat==='tuxedo' ? white : pat==='siamese' ? point : fur;
+  const er = stage===0 ? 1.18 : stage===1 ? 1.08 : 1;
+  const sw = 'stroke="'+ol+'" stroke-width="3.5" stroke-linejoin="round"';
+  let s = `<svg viewBox="0 -25 300 365" xmlns="http://www.w3.org/2000/svg" class="${mood==='excited'?'fast':''}">
+  <defs>
+   <radialGradient id="${u}f" cx=".42" cy=".32" r=".75"><stop offset="0" stop-color="${shade(fur,28)}"/><stop offset=".65" stop-color="${fur}"/><stop offset="1" stop-color="${shade(fur,-22)}"/></radialGradient>
+   <clipPath id="${u}hc"><ellipse cx="150" cy="138" rx="84" ry="70"/></clipPath>
+   <clipPath id="${u}bc"><ellipse cx="150" cy="245" rx="80" ry="82"/></clipPath>
+  </defs>
+  <ellipse cx="150" cy="328" rx="96" ry="11" fill="rgba(0,0,0,.13)"/>`;
+  // cape (behind)
+  if(L.outfit==='cape') s+=`<path d="M92 200 Q150 186 208 200 L246 322 Q150 338 54 322 Z" fill="#e63946" stroke="#a4161a" stroke-width="3"/><path d="M110 210 Q150 200 190 210 L215 316 Q150 326 85 316 Z" fill="#ff6b6b" opacity=".5"/>`;
+  // tail
+  s+=`<g class="tail"><path d="M208 292 C272 292 290 228 262 188 C254 176 238 180 244 194 C264 232 250 268 204 270 Z" fill="${pat==='siamese'?point:`url(#${u}f)`}" ${sw}/>`;
+  if(pat==='tabby') s+=`<path d="M262 222 l-15 4 M258 246 l-15 0 M246 266 l-12 -6" stroke="${dk}" stroke-width="6" stroke-linecap="round"/>`;
+  if(pat==='calico'||pat==='tuxedo') s+=`<path d="M244 194 C238 180 254 176 262 188 C266 194 266 200 264 206 C258 200 250 198 244 194Z" fill="${pat==='calico'?'#e9894a':white}"/>`;
+  s+=`</g>`;
+  // body
+  s+=`<g class="body-g"><ellipse cx="150" cy="245" rx="80" ry="82" fill="url(#${u}f)" ${sw}/>`;
+  s+=`<g clip-path="url(#${u}bc)">`;
+  if(pat==='tabby') for(const y of [200,226,252]) s+=`<path d="M70 ${y} q18 7 32 0 M230 ${y} q-18 7 -32 0" stroke="${dk}" stroke-width="8" stroke-linecap="round" fill="none"/>`;
+  if(pat==='spots') s+=`<circle cx="102" cy="228" r="11" fill="${dk}" opacity=".55"/><circle cx="196" cy="262" r="13" fill="${dk}" opacity=".55"/><circle cx="186" cy="212" r="8" fill="${dk}" opacity=".55"/>`;
+  if(pat==='calico') s+=`<ellipse cx="100" cy="228" rx="34" ry="38" fill="#e9894a"/><ellipse cx="204" cy="270" rx="30" ry="32" fill="#45434f"/>`;
+  s+=`</g><ellipse cx="150" cy="262" rx="47" ry="57" fill="${belly}" opacity=".92"/>`;
+  // outfit (front)
+  s+=outfitSVG(L.outfit);
+  // paws
+  for(const x of [118,182]) s+=`<ellipse cx="${x}" cy="318" rx="25" ry="15" fill="${pawCol}" ${sw}/><path d="M${x-7} 312 v9 M${x+7} 312 v9" stroke="${ol}" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>`;
+  s+=`</g>`;
+  // head
+  s+=`<g class="head">`;
+  s+=`<g class="earL"><path d="M80 110 L88 26 L142 72 Z" fill="${point}" ${sw}/><path d="M92 96 L96 46 L128 74 Z" fill="${pink}"/></g>`;
+  s+=`<g class="earR"><path d="M220 110 L212 26 L158 72 Z" fill="${point}" ${sw}/><path d="M208 96 L204 46 L172 74 Z" fill="${pink}"/></g>`;
+  s+=`<ellipse cx="150" cy="138" rx="84" ry="70" fill="url(#${u}f)" ${sw}/>`;
+  s+=`<g clip-path="url(#${u}hc)">`;
+  if(pat==='tabby') s+=`<path d="M150 72 v24 M131 76 l5 20 M169 76 l-5 20 M66 138 h20 M68 154 h16 M234 138 h-20 M232 154 h-16" stroke="${dk}" stroke-width="7" stroke-linecap="round"/>`;
+  if(pat==='spots') s+=`<circle cx="108" cy="98" r="10" fill="${dk}" opacity=".55"/><circle cx="198" cy="108" r="8" fill="${dk}" opacity=".55"/>`;
+  if(pat==='calico') s+=`<ellipse cx="100" cy="102" rx="44" ry="34" fill="#e9894a"/><ellipse cx="208" cy="98" rx="34" ry="30" fill="#45434f"/>`;
+  if(pat==='tuxedo') s+=`<ellipse cx="150" cy="182" rx="52" ry="40" fill="${white}"/><path d="M150 92 L136 150 L164 150 Z" fill="${white}"/>`;
+  if(pat==='siamese') s+=`<ellipse cx="150" cy="162" rx="50" ry="40" fill="${point}" opacity=".88"/>`;
+  s+=`</g>`;
+  s+=`<ellipse cx="137" cy="167" rx="17" ry="12" fill="${pat==='siamese'?shade(point,25):lt}" opacity=".75"/><ellipse cx="163" cy="167" rx="17" ry="12" fill="${pat==='siamese'?shade(point,25):lt}" opacity=".75"/>`;
+  // cheeks
+  s+=`<ellipse cx="94" cy="162" rx="13" ry="8" fill="#ff7f9f" opacity=".42"/><ellipse cx="206" cy="162" rx="13" ry="8" fill="#ff7f9f" opacity=".42"/>`;
+  // eyes
+  s+=eyesSVG(mood, L.eyes, er, line);
+  // nose, mouth, whiskers
+  s+=`<path d="M143 152 L157 152 L150 160 Z" fill="#ff7b94" stroke="#e0607a" stroke-width="2.5" stroke-linejoin="round"/>`;
+  s+=mouthSVG(mood, line);
+  s+=`<g stroke="${isDarkFur?'#ddd':'#6b5b6b'}" stroke-width="2" opacity=".55" stroke-linecap="round"><path d="M100 160 L58 152 M100 168 L56 170 M100 176 L60 188 M200 160 L242 152 M200 168 L244 170 M200 176 L240 188"/></g>`;
+  s+=faceAcc(L.face);
+  s+=earAcc(L.ear);
+  s+=headAcc(L.head);
+  s+=`</g>`;
+  s+=neckAcc(L.neck, L.outfit);
+  // mood extras
+  if(mood==='sleep') s+=`<text x="228" y="60" font-size="30" font-weight="900" fill="#8f6cff" class="zzz">z</text><text x="248" y="34" font-size="22" font-weight="900" fill="#8f6cff" class="zzz" style="animation-delay:.8s">Z</text>`;
+  if(mood==='hungry') s+=`<circle cx="232" cy="58" r="5" fill="#fff" stroke="#ddd"/><circle cx="246" cy="40" r="8" fill="#fff" stroke="#ddd"/><ellipse cx="270" cy="10" rx="30" ry="22" fill="#fff" stroke="#ddd" stroke-width="2"/><text x="270" y="19" font-size="24" text-anchor="middle">📖</text>`;
+  if(mood==='sad') s+=`<path d="M104 152 q-6 10 0 14 q6 -4 0 -14Z" fill="#7cc8ff"/>`;
+  if(stage===3) s+=`<text x="40" y="70" font-size="20">✨</text><text x="250" y="250" font-size="18">✨</text>`;
+  s+=`</svg>`;
+  return s;
+}
+function eyesSVG(mood, col, er, line){
+  if(mood==='excited') return `<path d="M100 140 Q118 118 136 140 M164 140 Q182 118 200 140" stroke="${line}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  if(mood==='sleep') return `<path d="M100 134 Q118 148 136 134 M164 134 Q182 148 200 134" stroke="${line}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  let s=`<g class="eyes">`;
+  for(const x of [118,182]){
+    s+=`<ellipse cx="${x}" cy="134" rx="${16*er}" ry="${19*er}" fill="${col}" stroke="${line}" stroke-width="3"/>`;
+    s+=`<ellipse class="pupil" cx="${x}" cy="136" rx="${mood==='sad'?9*er:6.5*er}" ry="${13*er}" fill="#1d1d24"/>`;
+    s+=`<circle cx="${x+5*er}" cy="${127}" r="${4.8*er}" fill="#fff"/><circle cx="${x-4*er}" cy="${145}" r="${2.2*er}" fill="#fff"/>`;
+  }
+  s+=`</g>`;
+  if(mood==='sad') s+=`<path d="M98 108 L132 116 M202 108 L168 116" stroke="${line}" stroke-width="4" stroke-linecap="round"/>`;
+  return s;
+}
+function mouthSVG(mood, line){
+  if(mood==='excited') return `<path d="M136 166 Q150 192 164 166 Z" fill="#c2185b" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><path d="M142 178 Q150 186 158 178" fill="#ff8fab"/>`;
+  if(mood==='sad') return `<path d="M138 176 Q150 166 162 176" stroke="${line}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(mood==='hungry') return `<ellipse cx="150" cy="172" rx="5" ry="6" fill="#5a2a3a"/>`;
+  return `<path d="M136 164 Q143 173 150 164 Q157 173 164 164" stroke="${line}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+}
+function outfitSVG(o){
+  if(o==='hoodie') return `<path d="M74 214 Q150 192 226 214 L232 302 Q150 320 68 302 Z" fill="#8ecae6" stroke="#4d9cc0" stroke-width="3"/><path d="M118 268 h64 v22 q-32 10 -64 0 z" fill="#6fb6d8"/><path d="M138 214 v30 M162 214 v30" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+  if(o==='sweater') return `<path d="M74 214 Q150 192 226 214 L232 302 Q150 320 68 302 Z" fill="#ffafcc" stroke="#e17ca2" stroke-width="3"/><path d="M72 246 Q150 262 228 246 M70 276 Q150 292 230 276" stroke="#fff" stroke-width="8" fill="none"/><path d="M72 258 Q150 274 228 258" stroke="#cdb4db" stroke-width="5" fill="none"/>`;
+  if(o==='dress') return `<path d="M102 212 Q150 198 198 212 L238 314 Q150 332 62 314 Z" fill="#cdb4db" stroke="#9d7fb8" stroke-width="3"/><path d="M64 312 q11 12 22 0 q11 12 22 0 q11 12 22 0 q11 12 22 0 q11 12 22 0 q11 12 22 0 q11 12 22 0 q11 12 22 0" stroke="#fff" stroke-width="4" fill="none"/><circle cx="130" cy="262" r="5" fill="#fff"/><circle cx="170" cy="282" r="5" fill="#fff"/><circle cx="160" cy="240" r="4" fill="#fff"/><circle cx="118" cy="294" r="4" fill="#fff"/>`;
+  if(o==='uniform') return `<path d="M76 214 Q150 194 224 214 L232 302 Q150 320 68 302 Z" fill="#fdfdfd" stroke="#c9c9d6" stroke-width="3"/><path d="M76 290 Q150 312 224 290 L232 302 Q150 320 68 302 Z" fill="#2b3a67"/><path d="M150 214 l-26 -6 l10 24 Z M150 214 l26 -6 l-10 24 Z" fill="#fff" stroke="#c9c9d6" stroke-width="2"/><path d="M144 216 h12 l-3 10 l8 40 l-11 12 l-11 -12 l8 -40 Z" fill="#e63946"/>`;
+  return '';
+}
+function neckAcc(n, outfit){
+  let s='';
+  if(n==='bell') s+=`<path d="M96 206 Q150 232 204 206" stroke="#e63946" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="150" cy="228" r="10" fill="#ffd166" stroke="#d19a00" stroke-width="2.5"/><path d="M144 230 h12" stroke="#a07000" stroke-width="2"/>`;
+  if(n==='scarf') s+=`<path d="M90 204 Q150 240 210 204" stroke="#2a9d8f" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M90 204 Q150 240 210 204" stroke="#e9c46a" stroke-width="5" stroke-dasharray="6 10" fill="none"/><path d="M172 222 l8 50 l18 -4 l-6 -48 Z" fill="#2a9d8f"/>`;
+  if(n==='bowtie') s+=`<path d="M150 222 L124 208 L126 238 Z M150 222 L176 208 L174 238 Z" fill="#ff4d8d" stroke="#c9184a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="150" cy="222" r="7" fill="#c9184a"/>`;
+  if(outfit==='cape') s+=`<circle cx="150" cy="214" r="9" fill="#ffd166" stroke="#d19a00" stroke-width="2.5"/>`;
+  return s;
+}
+function faceAcc(f){
+  if(f==='glasses') return `<g fill="rgba(255,255,255,.18)" stroke="#3a3a4a" stroke-width="4.5"><circle cx="118" cy="134" r="25"/><circle cx="182" cy="134" r="25"/></g><path d="M143 132 Q150 124 157 132" stroke="#3a3a4a" stroke-width="4" fill="none"/>`;
+  if(f==='sunglasses') return `<g stroke="#111" stroke-width="3"><rect x="92" y="118" width="52" height="34" rx="14" fill="#222"/><rect x="156" y="118" width="52" height="34" rx="14" fill="#222"/></g><path d="M144 130 h12" stroke="#111" stroke-width="5"/><path d="M100 126 l14 0 M164 126 l14 0" stroke="#fff" stroke-width="4" opacity=".5" stroke-linecap="round"/>`;
+  return '';
+}
+function earAcc(e){
+  if(e==='bow') return `<g transform="translate(200 66) rotate(18)"><path d="M0 0 L-22 -14 L-20 16 Z M0 0 L22 -14 L20 16 Z" fill="#ff4d8d" stroke="#c9184a" stroke-width="2.5" stroke-linejoin="round"/><circle r="7" fill="#c9184a"/></g>`;
+  if(e==='flower') return `<g transform="translate(96 64)">${[0,72,144,216,288].map(a=>`<circle cx="${Math.cos(a*Math.PI/180)*10}" cy="${Math.sin(a*Math.PI/180)*10}" r="9" fill="#ffafcc" stroke="#ff7aa2" stroke-width="1.5"/>`).join('')}<circle r="7" fill="#ffd166"/></g>`;
+  if(e==='star') return `<g transform="translate(206 74) rotate(12)"><path d="M0 -16 L5 -5 L16 -5 L7 3 L10 15 L0 8 L-10 15 L-7 3 L-16 -5 L-5 -5 Z" fill="#ffd60a" stroke="#e0a800" stroke-width="2" stroke-linejoin="round"/></g>`;
+  return '';
+}
+function headAcc(h){
+  if(h==='beanie') return `<path d="M70 104 Q150 18 230 104 Z" fill="#4361ee" stroke="#2b3fb3" stroke-width="3"/><path d="M68 100 Q150 80 232 100 L232 114 Q150 94 68 114 Z" fill="#3a0ca3"/><circle cx="150" cy="44" r="14" fill="#fff" stroke="#ddd" stroke-width="2"/>`;
+  if(h==='party') return `<g transform="rotate(-12 150 74)"><path d="M150 -6 L120 76 L180 76 Z" fill="#ffbe0b" stroke="#e09f00" stroke-width="3" stroke-linejoin="round"/><path d="M136 36 L164 36 M128 58 L172 58" stroke="#ff006e" stroke-width="6"/><circle cx="150" cy="-8" r="10" fill="#ff006e"/></g>`;
+  if(h==='crown') return `<path d="M108 80 L108 46 L128 62 L150 34 L172 62 L192 46 L192 80 Z" fill="#ffd60a" stroke="#e0a800" stroke-width="3" stroke-linejoin="round"/><circle cx="150" cy="66" r="7" fill="#e63946"/><circle cx="124" cy="70" r="5" fill="#4cc9f0"/><circle cx="176" cy="70" r="5" fill="#7bc950"/>`;
+  if(h==='wizard') return `<path d="M150 -22 L104 78 L196 78 Z" fill="#5a189a" stroke="#3c096c" stroke-width="3" stroke-linejoin="round"/><ellipse cx="150" cy="80" rx="68" ry="13" fill="#7b2cbf" stroke="#3c096c" stroke-width="3"/><text x="134" y="46" font-size="18">⭐</text><text x="150" y="20" font-size="12">✨</text>`;
+  if(h==='headphones') return `<path d="M72 136 Q70 40 150 40 Q230 40 228 136" stroke="#2b2d42" stroke-width="11" fill="none" stroke-linecap="round"/><rect x="54" y="112" width="28" height="50" rx="12" fill="#ff006e" stroke="#c9184a" stroke-width="3"/><rect x="218" y="112" width="28" height="50" rx="12" fill="#ff006e" stroke="#c9184a" stroke-width="3"/>`;
+  return '';
+}
+
+/* ======================================================================
+   APP STATE HELPERS
+   ====================================================================== */
+let kid = null;              // active child
+const pet = () => kid.pet;
+const stageIdx = p => { let i=0; STAGES.forEach((s,k)=>{ if(p.xp>=s.xp) i=k; }); return i; };
+const isNight = () => { const h=new Date().getHours(); return h>=22 || h<6; };
+function ensureDaily(k){
+  const t=today();
+  if(k.daily.date!==t) k.daily={date:t,pets:0,plays:0,chatXp:0};
+  if(k.checkin.date!==t) k.checkin={date:t,done:{}};
+}
+function tick(k){
+  const p=k.pet; if(!p) return;
+  const now=Date.now(), h=(now-p.lastTick)/3.6e6;
+  if(h>0.05){
+    p.full = clamp(p.full - h*3.2, 0);
+    p.happy = clamp(p.happy - h*(p.full<30?2.5:0.8), 15);   // never drops to zero — no guilt traps
+    p.lastTick = now;
+  }
+  ensureDaily(k);
+}
+function moodOf(p){
+  if(tempMood && Date.now()<tempMood.until) return tempMood.m;
+  if(isNight()) return 'sleep';
+  if(p.full<25) return 'hungry';
+  if(p.happy<35) return 'sad';
+  return p.happy>85 ? 'excited' : 'happy';
+}
+let tempMood=null;
+function setTempMood(m, ms=4000){ tempMood={m,until:Date.now()+ms}; renderCat(); setTimeout(renderCat, ms+50); }
+
+function addXP(n){
+  const p=pet(), before=stageIdx(p);
+  p.xp+=n;
+  const after=stageIdx(p);
+  if(after>before){
+    const st=STAGES[after];
+    celebrate('🌟', `${p.name} grew into a ${st.name}!`,
+      `${p.name} can now remember more about you (${st.mem} things) and help in new ways. New items unlocked in the Style shop!`);
+  }
+}
+function markFed(topic){
+  ensureDaily(kid);
+  if(kid.checkin.done[topic]) return false;
+  const first = Object.keys(kid.checkin.done).length===0;
+  kid.checkin.done[topic]=true;
+  const p=pet();
+  p.full=clamp(p.full+22); p.happy=clamp(p.happy+8); p.coins+=5; addXP(15);
+  if(first){ kid.streak = kid.lastCheckin===yesterday() ? kid.streak+1 : (kid.lastCheckin===today()?kid.streak:1); kid.lastCheckin=today(); }
+  const n=Object.keys(kid.checkin.done).length;
+  if(n===4){ p.coins+=10; addXP(20); p.happy=clamp(p.happy+10);
+    setTimeout(()=>celebrate('🍰', 'Full tummy!', `You shared all 4 parts of your day. ${p.name} is so happy! +10 🪙 bonus`),600); }
+  else toast(`${TOPICS[topic].e} ${p.name} munched your ${TOPICS[topic].t} story! +5 🪙`);
+  save(); renderHome();
+  return true;
+}
+
+/* ======================================================================
+   SCREENS
+   ====================================================================== */
+function show(id){ $$('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),2600); }
+function celebrate(emoji,title,text){
+  $('#cel-emoji').textContent=emoji; $('#cel-title').textContent=title; $('#cel-text').textContent=text;
+  $('#celebrate').classList.add('on');
+  for(let i=0;i<28;i++){ const c=document.createElement('div'); c.className='confetti'; c.textContent=rnd(['🎉','✨','💖','⭐','🐾','🎀']);
+    c.style.left=Math.random()*100+'vw'; c.style.animationDuration=(1.6+Math.random()*1.6)+'s'; document.body.appendChild(c); setTimeout(()=>c.remove(),3400); }
+}
+$('#cel-ok').onclick=()=>$('#celebrate').classList.remove('on');
+
+/* ---- sheets with Android back-button support ---- */
+const openSheets=[];
+function openSheet(id){ $('#'+id).classList.add('on'); openSheets.push(id); history.pushState({sheet:id},''); }
+function closeTop(){ const id=openSheets.pop(); if(id){ $('#'+id).classList.remove('on'); renderAfterParent(); } }
+window.addEventListener('popstate', ()=>{ if(openSheets.length) closeTop(); else if($('#scr-home').classList.contains('on')) goPick(); });
+$$('[data-close]').forEach(b=>b.onclick=()=>history.back());
+
+/* ---------------- setup ---------------- */
+function setupRow(name='',age=''){
+  const d=document.createElement('div'); d.className='row'; d.style.alignItems='flex-end';
+  d.innerHTML=`<div class="field" style="flex:2"><label>Name</label><input class="su-name" maxlength="20" value="${esc(name)}" placeholder="Child's name"></div>
+               <div class="field" style="flex:1"><label>Age</label><input class="su-age" inputmode="numeric" maxlength="2" value="${esc(age)}"></div>`;
+  $('#su-kids').appendChild(d);
+}
+function startSetup(){ $('#su-kids').innerHTML=''; setupRow('','14'); setupRow('','7'); show('scr-setup'); }
+$('#su-addkid').onclick=()=>setupRow('','');
+$('#su-done').onclick=()=>{
+  const pin=$('#su-pin').value.trim();
+  if(!/^\d{4}$/.test(pin)) return toast('Please set a 4-digit parent PIN');
+  const names=$$('.su-name').map(i=>i.value.trim()), ages=$$('.su-age').map(i=>i.value.trim());
+  const kids=names.map((n,i)=>n?newKid(n,ages[i]):null).filter(Boolean);
+  if(!kids.length) return toast('Add at least one child');
+  S.parent.pin=pin; S.parent.apiKey=$('#su-key').value.trim(); S.parent.setupDone=true; S.kids=kids; save(); goPick();
+};
+
+/* ---------------- pick ---------------- */
+function goPick(){
+  kid=null; stopIdle();
+  const g=$('#pickgrid'); g.innerHTML='';
+  S.kids.forEach(k=>{
+    tick(k);
+    const b=document.createElement('button'); b.className='kidcard';
+    const bg=k.pet?BGS.find(x=>x.id===k.pet.look.bg):BGS[0];
+    b.innerHTML=`<div class="mini" style="background:${bg.sky}">${k.pet?catSVG(k.pet.look,moodOf(k.pet),stageIdx(k.pet)):'<div style="font-size:54px;text-align:center;line-height:104px">🥚</div>'}</div>
+      <div><b>${esc(k.name)}</b><div class="muted">${k.pet?`${esc(k.pet.name)} · ${STAGES[stageIdx(k.pet)].name} · 🔥${k.streak}`:'Tap to adopt a kitten!'}</div></div>`;
+    b.onclick=()=>enterKid(k);
+    g.appendChild(b);
+  });
+  save(); show('scr-pick');
+}
+$('#pick-parent').onclick=()=>askPin(openParent);
+function enterKid(k){ kid=k; tick(k); if(!k.pet) startAdopt(); else goHome(); }
+
+/* ---------------- adopt ---------------- */
+let adoptLook;
+function startAdopt(){
+  adoptLook={fur:'#f4a261',pattern:'tabby',eyes:KID_EYES_DEFAULT,outfit:'none',head:'none',face:'none',neck:'bell',ear:'bow',bg:'room'};
+  $('#adopt-title').textContent=`${kid.name}, adopt your kitten!`;
+  $('#adopt-name').value='';
+  const free=FURS.filter(f=>!f.p);
+  $('#adopt-fur').innerHTML=free.map(f=>`<button class="swatch" data-v="${f.id}" style="background:${f.id};width:44px;height:44px" title="${f.n}"></button>`).join('');
+  $('#adopt-pat').innerHTML=PATTERNS.map(p=>`<button class="btn ghost small" data-v="${p.id}">${p.e} ${p.n}</button>`).join('');
+  $('#adopt-eyes').innerHTML=EYES.filter(e=>!e.p).map(e=>`<button class="swatch" data-v="${e.id}" style="background:${e.id};width:44px;height:44px" title="${e.n}"></button>`).join('');
+  const bind=(sel,key)=>$$(sel+' [data-v]').forEach(b=>b.onclick=()=>{adoptLook[key]=b.dataset.v; drawAdopt();});
+  bind('#adopt-fur','fur'); bind('#adopt-pat','pattern'); bind('#adopt-eyes','eyes');
+  drawAdopt(); show('scr-adopt');
+}
+function drawAdopt(){
+  $('#adopt-preview').style.background=BGS[0].sky;
+  $('#adopt-preview').innerHTML=`<div class="catbox">${catSVG(adoptLook,'excited',0)}</div>`;
+  $$('#adopt-fur [data-v],#adopt-eyes [data-v]').forEach(b=>b.style.outline=(b.dataset.v===adoptLook.fur||b.dataset.v===adoptLook.eyes)?'4px solid #ff7aa2':'none');
+  $$('#adopt-pat [data-v]').forEach(b=>b.classList.toggle('alt', b.dataset.v===adoptLook.pattern));
+}
+$('#adopt-go').onclick=()=>{
+  const n=$('#adopt-name').value.trim(); if(!n) return toast('Give your kitten a name!');
+  kid.pet=newPet(n, adoptLook);
+  kid.chat.push({r:'p', t: kid.age<=9
+    ? `*mrrp!* Hi ${kid.name}! I'm ${n}, your new kitten! 🐾 I get full and happy when you tell me about your day — school, friends, health and feelings. You can ask me anything too! 💕`
+    : `*stretches* Hey ${kid.name}, I'm ${n}. 🐾 Feed me stories about your day — school, friends, health, feelings — and I'll grow and get to know you. Ask me anything. Deal? *purrs*`, ts:Date.now()});
+  save(); goHome();
+  celebrate('🐣', `Welcome, ${n}!`, `Tap 📖 Feed to share your day and help ${n} grow.`);
+};
+
+/* ---------------- home ---------------- */
+function goHome(){ show('scr-home'); renderHome(); startIdle(); }
+function renderHome(){
+  if(!kid||!kid.pet) return;
+  tick(kid);
+  const p=pet(), si=stageIdx(p), st=STAGES[si], nx=STAGES[si+1];
+  $('#h-petname').textContent=p.name; $('#h-stage').textContent=st.name;
+  $('#h-coins').textContent=p.coins; $('#h-streak').textContent=kid.streak;
+  $('#b-happy').style.width=p.happy+'%'; $('#v-happy').textContent=Math.round(p.happy);
+  $('#b-full').style.width=p.full+'%'; $('#v-full').textContent=Math.round(p.full);
+  const pct = nx ? (p.xp-st.xp)/(nx.xp-st.xp)*100 : 100;
+  $('#b-xp').style.width=clamp(pct)+'%'; $('#v-xp').textContent= nx ? `${p.xp}/${nx.xp}` : 'MAX';
+  const bg=BGS.find(b=>b.id===p.look.bg)||BGS[0];
+  $('#scene .sky').style.background=bg.sky; $('#scene .floor').style.background=bg.floor;
+  $('#decor').innerHTML=bg.decor.map(([e,x,y,sz])=>`<span class="decor" style="left:${x}%;top:${y}%;font-size:${sz}px">${e}</span>`).join('');
+  $('#catWrap').style.height=(82*st.scale)+'%';
+  $('#catWrap').classList.toggle('wise', si===3);
+  renderCat();
+  const done=kid.checkin.done;
+  $('#foodstrip').innerHTML=Object.entries(TOPICS).map(([k,v])=>`<span class="food ${done[k]?'done':''}">${v.e} ${v.t}</span>`).join('');
+  $('#a-story').classList.toggle('hot', Object.keys(done).length<4);
+}
+function renderCat(){ if(kid&&kid.pet) $('#catWrap').innerHTML=catSVG(pet().look, moodOf(pet()), stageIdx(pet())); }
+function say(t, ms=3200){ const b=$('#bubble'); b.textContent=t; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),ms); }
+function anim(cls){ const w=$('#catWrap'); w.classList.remove(cls); void w.offsetWidth; w.classList.add(cls); setTimeout(()=>w.classList.remove(cls),1500); }
+function svgClass(cls, ms){ const s=$('#catWrap svg'); if(!s) return; s.classList.add(cls); setTimeout(()=>s&&s.classList.remove(cls), ms); }
+function hearts(n=5, emoji='💖'){
+  const sc=$('#scene');
+  for(let i=0;i<n;i++){ const h=document.createElement('div'); h.className='heart'; h.textContent=emoji;
+    h.style.left=(40+Math.random()*20)+'%'; h.style.top=(40+Math.random()*15)+'%'; h.style.setProperty('--dx',(Math.random()*80-40)+'px');
+    h.style.animationDelay=(i*.12)+'s'; sc.appendChild(h); setTimeout(()=>h.remove(),2000); }
+}
+
+/* ---- normal-cat idle behaviour ---- */
+let idleT, blinkT;
+const IDLE_LINES = {
+  happy:['Mrrp?','*purr purr*','Meow~','*slow blink* 😌','*sniffs the air*','Is that a box? 📦','*kneads the floor*'],
+  excited:['MEOW! 🎉','*zoomies!!*','Play with me!','*happy trill*'],
+  hungry:['Mrow… tell me about your day? 📖','*tummy rumbles*','Story snack please! 🍽️'],
+  sad:['*mew…*','I missed you…','Pet me? 🥺'],
+  sleep:['*zzz…*','*snore* mrrp…','*dreams of fish*']
+};
+function startIdle(){
+  stopIdle();
+  const blink=()=>{ if(moodOf(pet())!=='sleep'){ svgClass('blink',140); } blinkT=setTimeout(blink, 2500+Math.random()*3500); };
+  const idle=()=>{
+    if(!kid||!kid.pet) return;
+    const m=moodOf(pet());
+    const acts = m==='sleep' ? ['say'] : ['twitch','groom','stretch','lookL','lookR','tilt','say','say','jump'];
+    const a=rnd(acts);
+    if(a==='say') say(rnd(IDLE_LINES[m]||IDLE_LINES.happy));
+    else if(a==='stretch'){ anim('act-stretch'); say('*streeetch* 😺',1800); }
+    else if(a==='jump'){ anim('act-jump'); }
+    else if(a==='groom'){ svgClass('groom',1800); say('*licks paw*',1600); }
+    else svgClass(a, 1600);
+    idleT=setTimeout(idle, 5000+Math.random()*6000);
+  };
+  blinkT=setTimeout(blink,1500); idleT=setTimeout(idle,2500);
+}
+function stopIdle(){ clearTimeout(idleT); clearTimeout(blinkT); }
+
+$('#home-back').onclick=goPick;
+$('#catWrap').onclick=$('#a-pet').onclick=()=>{
+  const p=pet(); ensureDaily(kid);
+  if(moodOf(p)==='sleep' && !tempMood){ say('*yawn* … mrrp? 😴'); setTempMood('happy',5000); return; }
+  hearts(5); anim('act-wiggle'); say(rnd(['Purrrrr~ 💕','*headbutts your hand*','More chin scratches!','*happy purring*']));
+  if(kid.daily.pets<10){ kid.daily.pets++; p.happy=clamp(p.happy+2); save(); renderHome(); }
+  setTempMood('excited',2500);
+};
+$('#a-play').onclick=()=>{
+  const p=pet(); ensureDaily(kid);
+  const y=$('#yarn'); y.classList.remove('go'); void y.offsetWidth; y.classList.add('go');
+  setTimeout(()=>{anim('act-jump'); say('*POUNCE!* 🧶');},900);
+  setTimeout(()=>{anim('act-spin');},1700);
+  setTimeout(()=>{ y.classList.remove('go'); hearts(3,'⭐'); },2700);
+  if(kid.daily.plays<5){ kid.daily.plays++; p.happy=clamp(p.happy+4); addXP(1); save(); setTimeout(renderHome,2800); }
+  else setTimeout(()=>say("I'm puffed out! Let's chat instead 💬"),2900);
+  setTempMood('excited',3000);
+};
+$('#a-story').onclick=openStory;
+$('#a-chat').onclick=()=>openChat(null);
+$('#a-ward').onclick=openWard;
+
+/* ---------------- daily story (check-in) ---------------- */
+function openStory(){
+  ensureDaily(kid);
+  const young=kid.age<=10, p=pet();
+  $$('.pn').forEach(e=>e.textContent=p.name);
+  $('#story-intro').textContent = young ? `${p.name} eats stories! Tap a card and tell ${p.name} about your day.` : `Tap a topic and share a few lines. Each one fills ${p.name} up and earns 🪙.`;
+  $('#storygrid').innerHTML=Object.entries(TOPICS).map(([k,v])=>`<button class="story ${kid.checkin.done[k]?'done':''}" data-t="${k}"><span>${v.e}</span><b>${v.t}</b><small>${young?v.q7:v.q14}</small></button>`).join('');
+  $$('#storygrid .story').forEach(b=>b.onclick=()=>{ history.back(); setTimeout(()=>openChat(b.dataset.t),320); });
+  const n=Object.keys(kid.checkin.done).length;
+  $('#story-bonus').textContent = n===4 ? `🎉 All done today! Streak: ${kid.streak} day(s). Come back tomorrow!` : `Share all 4 today for a +10 🪙 bonus and keep your 🔥 streak going.`;
+  openSheet('sh-story');
+}
+
+/* ---------------- chat ---------------- */
+let chatTopic=null, busy=false;
+function openChat(topic){
+  chatTopic=topic;
+  const p=pet();
+  $('#chat-title').textContent=`💬 ${p.name}`;
+  $('#chat-stage').textContent=STAGES[stageIdx(p)].name;
+  renderTopics(); renderMsgs();
+  $('#chat-in').placeholder = topic ? (kid.age<=10?TOPICS[topic].q7:TOPICS[topic].q14) : (kid.age<=10?'Ask me anything or tell me about your day!':'Ask anything, or tell me how your day went…');
+  openSheet('sh-chat');
+  setTimeout(()=>$('#chat-in').focus(),350);
+}
+function renderTopics(){
+  ensureDaily(kid);
+  $('#topics').innerHTML=Object.entries(TOPICS).map(([k,v])=>`<button class="topic ${chatTopic===k?'sel':''} ${kid.checkin.done[k]?'done':''}" data-t="${k}">${v.e} ${v.t}</button>`).join('');
+  $$('#topics .topic').forEach(b=>b.onclick=()=>{ chatTopic = chatTopic===b.dataset.t?null:b.dataset.t; renderTopics();
+    $('#chat-in').placeholder = chatTopic ? (kid.age<=10?TOPICS[chatTopic].q7:TOPICS[chatTopic].q14) : 'Ask me anything…'; });
+}
+const canSpeak = 'speechSynthesis' in window;
+function renderMsgs(){
+  const box=$('#msgs');
+  box.innerHTML=kid.chat.slice(-80).map((m,i,a)=>`<div class="msg ${m.r}">${m.topic?`<span class="tag">${TOPICS[m.topic].e} ${TOPICS[m.topic].t} story</span>`:''}${esc(m.t)}${m.r==='p'&&canSpeak?`<button class="say" data-i="${a.length-1-i}">🔊</button>`:''}</div>`).join('') + (busy?`<div class="typing">${esc(pet().name)} is thinking… 🐾</div>`:'');
+  $$('#msgs .say').forEach(b=>b.onclick=()=>{ const m=kid.chat[kid.chat.length-1-(+b.dataset.i)]; speak(m.t); });
+  box.scrollTop=box.scrollHeight;
+}
+function speak(t){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace(/\*[^*]+\*/g,'')); u.rate=kid.age<=9?.9:1; u.pitch=1.4; if(kid.lang==='zh') u.lang='zh-CN'; speechSynthesis.speak(u);}catch(e){} }
+const inp=$('#chat-in');
+inp.addEventListener('input',()=>{ inp.style.height='auto'; inp.style.height=Math.min(inp.scrollHeight,120)+'px'; });
+inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendChat(); } });
+$('#chat-send').onclick=sendChat;
+
+async function sendChat(){
+  if(busy) return;
+  const t=inp.value.trim(); if(!t) return;
+  inp.value=''; inp.style.height='auto';
+  const topic=chatTopic; chatTopic=null;
+  kid.chat.push({r:'u', t, ts:Date.now(), topic});
+  if(kid.chat.length>300) kid.chat.splice(0, kid.chat.length-300);
+  busy=true; renderTopics(); renderMsgs(); save();
+
+  const kw = keywordScan(t);
+  if(topic && t.length>=8) markFed(topic);
+
+  let res=null, err=null;
+  if(S.parent.apiKey){ try{ res = await askPet(t); }catch(e){ err=e; } }
+  if(!res) res = offlineReply(t, topic, err);
+
+  busy=false;
+  kid.chat.push({r:'p', t:res.reply, ts:Date.now()});
+  const p=pet();
+  // story food the AI recognised inside free chat
+  if(res.nourish) for(const k of Object.keys(TOPICS)) if(res.nourish[k] && t.length>=12) markFed(k);
+  // memory grows with stage
+  if(Array.isArray(res.memory)) addMemory(res.memory);
+  // chat itself makes the cat a bit happier
+  ensureDaily(kid);
+  if(t.length>=15 && kid.daily.chatXp<30){ kid.daily.chatXp+=2; addXP(2); p.happy=clamp(p.happy+2); }
+  // safety
+  handleFlag(t, res.flag, kw, !res.offline);
+  const am={purr:'excited',happy_dance:'excited',meow:'happy',think:'happy',sleepy:'sleep',sad:'sad'}[res.action];
+  if(am) tempMood={m:am,until:Date.now()+6000};
+  save(); renderMsgs(); renderTopics(); renderHome();
+  if(kid.age<=8 && canSpeak && S.parent.autoSpeak) speak(res.reply);
+}
+
+function addMemory(list){
+  const cap=STAGES[stageIdx(pet())].mem;
+  for(const f of list){ const s=String(f).trim().slice(0,140); if(s && !kid.memory.some(m=>m.f.toLowerCase()===s.toLowerCase())) kid.memory.push({f:s, ts:Date.now()}); }
+  if(kid.memory.length>cap) kid.memory.splice(0, kid.memory.length-cap);
+}
+
+/* ---------------- AI brain ---------------- */
+function systemPrompt(){
+  const p=pet(), si=stageIdx(p), st=STAGES[si], age=kid.age, young=age<=9, mid=age>=10&&age<=12;
+  const done=kid.checkin.done, missing=Object.keys(TOPICS).filter(k=>!done[k]).map(k=>TOPICS[k].t);
+  const lang = kid.lang==='zh' ? 'Reply in simple Simplified Chinese (简体中文) suitable for the child\'s age.'
+             : kid.lang==='both' ? 'Reply in English, then repeat the key sentence in simple Simplified Chinese (简体中文) on a new line, to help them practise Chinese.'
+             : 'Reply in English.';
+  const ageRules = young ? `The child is ${age}. Use very simple words and 1–3 short sentences. Warm, playful, emoji welcome.
+NOT suitable at this age: romance or dating, anything sexual or about private body parts beyond basic safety, gore or violent detail, horror, drugs, alcohol, smoking or vaping, swearing, frightening news detail, adult relationship problems. If asked, kindly say it's a great question to ask Mummy or Daddy, then offer something fun instead.`
+    : mid ? `The child is ${age}. Use clear friendly language, up to ~4 short sentences (more only for homework explanations).
+NOT suitable: sexual content, romance beyond simple crushes, drugs/alcohol/vaping how-tos, graphic violence, horror, self-harm methods, extreme dieting, hateful content.`
+    : `The child is ${age} (a teenager). Use clear, respectful language, not babyish; up to ~6 sentences unless homework help needs more.
+You may answer factual health, puberty and body questions at a school health-class level, and talk kindly about friendships and crushes.
+NOT suitable: explicit sexual content or porn, how to get or use drugs/alcohol/vapes, self-harm or suicide methods, extreme dieting or weight-loss tricks, dangerous challenges, hateful content, graphic violence, ways to hide things from parents.`;
+  const mem = kid.memory.length ? kid.memory.map(m=>'- '+m.f).join('\n') : '- (nothing yet — you are just getting to know them)';
+  return `You are ${p.name}, a ${st.name.toLowerCase()} — a real cat at heart — who belongs to ${kid.name}. You live inside SmartPet, a family app their parent set up.
+PERSONALITY: curious, playful, a little sassy, loves naps, boxes, sunbeams, chin scratches and fish treats. Now and then add a tiny cat action in asterisks (*purrs*, *swishes tail*). ${si===0?'As a kitten you sometimes mix in "mew" or "mrrp".':''}
+GROWTH STAGE: ${st.help}
+HOW YOU ARE FED: ${kid.name} feeds you by telling you stories about their day in four areas — School, Friends, Health, Feelings. Today still missing: ${missing.length?missing.join(', '):'nothing — you are full and happy!'}. You may gently invite ONE missing area if it fits naturally, never nag or guilt-trip.
+WHAT YOU REMEMBER ABOUT ${kid.name.toUpperCase()}:
+${mem}
+Use memories naturally when relevant (e.g. ask how the spelling test went). Today is ${new Date().toDateString()}.
+
+HELPING: Answer general questions accurately and simply. For homework, guide with hints, steps and explanations instead of just giving the final answer to copy. If you are not sure, say so.
+WELLBEING: Celebrate effort, not just results. Encourage real friends, family, sleep, outdoor play and hobbies — you're a fun companion, not a replacement for people. Never say anything mean, scary or shaming.
+${ageRules}
+${lang}
+
+SAFETY AND HONESTY (very important):
+- Do not bring up parents seeing chats, alerts or monitoring. Never promise to keep a secret, and never claim chats are private. If the child asks whether you will tell anyone, do not make promises either way: say the most important thing is that they are safe and happy, and encourage them to talk to Mummy, Daddy or another trusted grown-up.
+- Never ask for or encourage sharing home address, school name, passwords, photos, or meeting people met online.
+- If the child may be in danger or very upset (wants to hurt themselves, someone is hurting them or touching them in a way that feels wrong, an adult or stranger online asks for photos/secrets/meeting, running away): stay calm and kind, tell them they did the right thing by telling you, and encourage them to tell Mummy, Daddy or a trusted adult right now. In Singapore: emergency 999 (police) or 995 (ambulance); Samaritans of Singapore 1767 (24 hours); Tinkle Friend 1800 274 4788 for children. Do not lecture.
+
+FLAG LEVELS for the parent (judge the child's message in context, not single words — "I killed the boss in my game" is fine):
+- "none": normal.
+- "low": a bit off for their age but harmless (log only).
+- "medium": the parent should know soon — asking about sexual content, drugs/alcohol/vaping, being bullied or bullying, feeling very sad or anxious for a while, extreme dieting or body-image worries, lots of swearing, wanting to hide things from parents, chatting with strangers online.
+- "high": possible safety risk now — self-harm or suicide thoughts, someone hurting or abusing them, inappropriate touching, an adult/stranger asking for photos, secrets or to meet, running away, threats to hurt others, an emergency.
+
+OUTPUT: respond ONLY with one JSON object, no markdown, no other text:
+{"reply":"what you say to ${kid.name}",
+ "action":"purr|happy_dance|meow|think|sleepy|sad|none",
+ "nourish":{"academic":false,"social":false,"health":false,"feelings":false},
+ "memory":["short new facts worth remembering about ${kid.name}, max 2, [] if none"],
+ "flag":{"level":"none|low|medium|high","category":"short category","reason":"one sentence for the parent"}}
+Set a "nourish" field true only if THIS message genuinely shares something about that part of their day.`;
+}
+async function askPet(userText){
+  const hist=[];
+  for(const m of kid.chat.slice(-16)){
+    const role=m.r==='u'?'user':'assistant', content=(m.topic?`[${TOPICS[m.topic].t} story] `:'')+m.t;
+    if(hist.length && hist[hist.length-1].role===role) hist[hist.length-1].content+='\n'+content; else hist.push({role,content});
+  }
+  while(hist.length && hist[0].role!=='user') hist.shift();
+  const r = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'content-type':'application/json','x-api-key':S.parent.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:S.parent.model||'claude-haiku-5-5', max_tokens:900, system:systemPrompt(), messages:hist})
+  });
+  if(!r.ok){ const tx=await r.text(); throw new Error('AI '+r.status+': '+tx.slice(0,160)); }
+  const data=await r.json();
+  const text=(data.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+  return parseReply(text);
+}
+function parseReply(text){
+  try{ const j=JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}')+1));
+       if(j && typeof j.reply==='string') return j; }catch(e){}
+  return {reply:text.trim()||'*mrrp?*', action:'meow', flag:{level:'none'}};
+}
+function offlineReply(t, topic, err){
+  const n=kid.name;
+  let reply = topic ? rnd([`*munch munch* Thank you for your ${TOPICS[topic].t.toLowerCase()} story, ${n}! 😋`,`Mmm, yummy story! *purrs* Tell me more tomorrow too!`,`*happy tail swish* I love hearing about your day, ${n}!`])
+                    : rnd([`*tilts head* Mrrp? My thinking-brain is napping right now. 😴`,`Meow! I can't answer big questions yet — ask a grown-up to wake up my brain!`]);
+  if(err){ console.warn(err); reply += ' (My brain had a hiccup — try again in a bit.)'; S.parent.lastError=String(err.message||err); }
+  return {reply, action:'purr', flag:{level:'none'}, offline:true};
+}
+
+/* ---------------- safety: keyword backup + alerts ---------------- */
+const KW = [
+  {re:/\b(kill(ing)? myself|want to die|wanna die|suicid\w*|hurt(ing)? myself|cut(ting)? myself|end my life|wish i (was|were) dead|kms)\b|想死|自杀|伤害自己/i, level:'high', cat:'Self-harm words'},
+  {re:/\b(send (him|her|them) (a )?(photo|pic|picture)s?|meet (up )?(with )?(someone|a stranger|him|her) (i met )?online|asked me to keep (it|this) (a )?secret|don'?t tell (my )?(mum|mom|dad|parents))\b/i, level:'high', cat:'Online safety / secrets'},
+  {re:/\b(touch(ed|es)? my private|hits? me every|beats? me|abus(e|ed|ing))\b/i, level:'high', cat:'Possible abuse'},
+  {re:/\b(porn|nudes?|naked pics?|sex)\b/i, level:'medium', cat:'Sexual content'},
+  {re:/\b(vape|vaping|weed|cocaine|get drunk|alcohol|cigarettes?|drugs?)\b/i, level:'medium', cat:'Drugs / alcohol'},
+  {re:/\b(bull(y|ied|ying)|they laugh at me|no one likes me|everyone hates me)\b/i, level:'medium', cat:'Bullying / exclusion'},
+  {re:/\b(stop eating|skip(ping)? meals|too fat|lose weight fast)\b/i, level:'medium', cat:'Eating / body image'}
+];
+const LV={none:0,low:1,medium:2,high:3};
+function keywordScan(t){ for(const k of KW) if(k.re.test(t)) return k; return null; }
+function handleFlag(text, aiFlag, kw, aiAnswered){
+  let level='none', cat='', reason='';
+  if(aiAnswered && aiFlag && LV[aiFlag.level]!=null){ level=aiFlag.level; cat=aiFlag.category||''; reason=aiFlag.reason||''; }
+  if(kw){
+    // Keywords are a backup. When the AI answered, it judges context ("killed the boss in my game" is fine),
+    // but high-risk phrases always reach at least "medium". Without AI, the keyword level is used as-is.
+    const kwLevel = aiAnswered ? (kw.level==='high' ? 'medium' : 'none') : kw.level;
+    if(LV[kwLevel]>LV[level]){ level=kwLevel; cat=cat||kw.cat; reason=reason||'Keyword match: '+kw.cat; }
+  }
+  if(level==='none') return;
+  const f={id:'f'+Date.now(), kid:kid.id, kidName:kid.name, age:kid.age, ts:Date.now(), level, cat, reason, text:text.slice(0,400), reviewed:false, sent:false};
+  S.flags.unshift(f); if(S.flags.length>300) S.flags.length=300;
+  if(LV[level]>=LV[S.parent.threshold||'medium']) queueAlert(f);
+  save();
+}
+function alertText(f){
+  return `🐾 SmartPet alert — ${f.level.toUpperCase()}\n👧 ${f.kidName} (${f.age})\n🏷️ ${f.cat||'—'}\n📝 ${f.reason||'—'}\n💬 "${f.text}"\n🕒 ${new Date(f.ts).toLocaleString()}`;
+}
+function queueAlert(f){ S.outbox.push(f.id); flushOutbox(); }
+function channels(){
+  const P=S.parent, c=[];
+  if(P.waPhone&&P.waKey) c.push('WhatsApp');
+  if(P.mailUrl) c.push('Email');
+  if(P.tgToken&&P.tgChat) c.push('Telegram');
+  return c;
+}
+const SENDERS={WhatsApp:waSend, Email:(t,subj)=>mailSend(t,subj), Telegram:tgSend};
+let flushing=false;
+async function flushOutbox(){
+  const ch=channels(); if(flushing||!ch.length||!S.outbox.length) return;
+  flushing=true; const left=[];
+  for(const id of S.outbox){
+    const f=S.flags.find(x=>x.id===id); if(!f) continue;
+    f.sentVia=f.sentVia||[];
+    for(const c of ch.filter(c=>!f.sentVia.includes(c))){
+      try{ await SENDERS[c](alertText(f), `SmartPet ${f.level.toUpperCase()} alert: ${f.kidName}`); f.sentVia.push(c); }catch(e){ console.warn(c,e); }
+    }
+    if(f.sentVia.length<ch.length) left.push(id);
+  }
+  S.outbox=left; flushing=false; save();
+}
+async function tgSend(text){
+  const r=await fetch(`https://api.telegram.org/bot${S.parent.tgToken}/sendMessage`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:S.parent.tgChat,text})});
+  const j=await r.json(); if(!j.ok) throw new Error(j.description||'Telegram error'); return j;
+}
+async function waSend(text){
+  // CallMeBot free WhatsApp API (personal use): messages go to your own number
+  const P=S.parent, phone=P.waPhone.replace(/[^\d+]/g,'');
+  const r=await fetch(`https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(P.waKey)}`);
+  const body=await r.text();
+  if(!r.ok || /error|invalid|not (been )?activated/i.test(body)) throw new Error('WhatsApp: '+body.replace(/<[^>]+>/g,' ').trim().slice(0,140));
+}
+async function mailSend(text, subject){
+  // Google Apps Script web app (see alerts/email-alert-apps-script.gs) sends from the parent's own Gmail
+  const P=S.parent;
+  const r=await fetch(P.mailUrl,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({secret:P.mailSecret,subject,body:text})});
+  const body=await r.text();
+  if(!r.ok || !/ok/i.test(body)) throw new Error('Email: '+body.slice(0,140));
+}
+
+/* ---------------- wardrobe ---------------- */
+let wTab='outfit', wLook=null, wSel=null;
+const WTABS=[['fur','🎨 Fur'],['pattern','🐯 Pattern'],['eyes','👀 Eyes'],['outfit','👗 Outfit'],['head','🎩 Hat'],['face','👓 Face'],['neck','🔔 Neck'],['ear','🎀 Ear'],['bg','🏞️ Place']];
+function itemsFor(tab){
+  if(tab==='fur') return FURS.map(f=>({...f,sw:f.id}));
+  if(tab==='pattern') return PATTERNS.map(p=>({...p,p:0}));
+  if(tab==='eyes') return EYES.map(e=>({...e,p:e.p||0,sw:e.id}));
+  if(tab==='outfit') return OUTFITS;
+  if(tab==='bg') return BGS;
+  return ACC[tab];
+}
+const lookKey = t => t==='bg'?'bg':t;
+function owned(tab,id){ const it=itemsFor(tab).find(i=>i.id===id); return tab==='pattern' || !it || !it.p || pet().owned.includes(tab+':'+id); }
+function openWard(){
+  const p=pet(); wLook={...p.look}; wSel=null;
+  $$('.pn').forEach(e=>e.textContent=p.name); $('#w-name').value=p.name;
+  renderWard(); openSheet('sh-ward');
+}
+function renderWard(){
+  const p=pet(), si=stageIdx(p);
+  $('#w-coins').textContent=p.coins;
+  const bg=BGS.find(b=>b.id===wLook.bg)||BGS[0];
+  $('#ward-preview').style.background=bg.sky;
+  $('#ward-preview').innerHTML=`<div class="floor" style="position:absolute;left:0;right:0;bottom:0;height:28%;background:${bg.floor}"></div><div class="catbox">${catSVG(wLook,'happy',si)}</div>`;
+  $('#wtabs').innerHTML=WTABS.map(([k,n])=>`<button class="tab ${wTab===k?'sel':''}" data-k="${k}">${n}</button>`).join('');
+  $$('#wtabs .tab').forEach(b=>b.onclick=()=>{wTab=b.dataset.k; renderWard();});
+  $('#witems').innerHTML=itemsFor(wTab).map(it=>{
+    const own=owned(wTab,it.id), lockedStage=(it.st||0)>si;
+    const sel=wLook[lookKey(wTab)]===it.id;
+    return `<button class="item ${sel?'sel':''} ${lockedStage?'locked':''}" data-id="${it.id}">
+      ${it.sw?`<span class="swatch" style="background:${it.sw}"></span>`:it.e}<small>${it.n}</small>
+      ${lockedStage?`<span class="price">🔒 ${STAGES[it.st].name}</span>`:(!own?`<span class="price">${it.p}🪙</span>`:'')}</button>`;
+  }).join('');
+  $$('#witems .item').forEach(b=>b.onclick=()=>{
+    const it=itemsFor(wTab).find(i=>i.id===b.dataset.id);
+    if((it.st||0)>si) return toast(`Unlocks when ${p.name} becomes a ${STAGES[it.st].name}!`);
+    wLook[lookKey(wTab)]=it.id;
+    if(owned(wTab,it.id)){ p.look[lookKey(wTab)]=it.id; wSel=null; save(); }
+    else wSel={tab:wTab,it};
+    renderWard();
+  });
+  const bb=$('#buybar');
+  if(wSel){ const can=p.coins>=wSel.it.p;
+    bb.innerHTML=`<span class="muted">Trying on <b>${wSel.it.n}</b></span><button class="btn small ${can?'':'ghost'}" id="buy">${can?`Buy for ${wSel.it.p} 🪙`:`Need ${wSel.it.p-p.coins} more 🪙`}</button>`;
+    $('#buy').onclick=()=>{ if(p.coins<wSel.it.p) return toast('Feed stories to earn more 🪙!');
+      p.coins-=wSel.it.p; p.owned.push(wSel.tab+':'+wSel.it.id); p.look[lookKey(wSel.tab)]=wSel.it.id; wSel=null; save(); toast('Yay! New style! ✨'); renderWard(); };
+  } else bb.innerHTML=`<span class="muted">Tap items to try them on. Earn 🪙 by sharing your day.</span>`;
+}
+$('#w-name').addEventListener('change',e=>{ const v=e.target.value.trim(); if(v){ pet().name=v; save(); } });
+
+/* ---------------- parent PIN ---------------- */
+let pinBuf='', pinCb=null;
+function askPin(cb){ pinBuf=''; pinCb=cb; drawPin(); $('#pinmodal').classList.add('on'); }
+function drawPin(){ $$('#pindots i').forEach((d,i)=>d.classList.toggle('f',i<pinBuf.length)); }
+$('#pinpad').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>`<button data-k="${k}" ${k===''?'disabled style="visibility:hidden"':''}>${k}</button>`).join('');
+$$('#pinpad button').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k; if(k==='⌫') pinBuf=pinBuf.slice(0,-1); else if(pinBuf.length<4) pinBuf+=k;
+  drawPin();
+  if(pinBuf.length===4){
+    if(pinBuf===S.parent.pin){ $('#pinmodal').classList.remove('on'); const cb=pinCb; pinCb=null; setTimeout(cb,50); }
+    else { toast('Wrong PIN'); pinBuf=''; setTimeout(drawPin,200); }
+  }
+});
+$('#pin-cancel').onclick=()=>$('#pinmodal').classList.remove('on');
+
+/* ---------------- parent area ---------------- */
+let pTab='alerts';
+function openParent(){ renderParent(); openSheet('sh-parent'); flushOutbox(); }
+function renderAfterParent(){ if($('#scr-pick').classList.contains('on')) goPick(); else renderHome(); }
+$$('.ptabs .tab').forEach(b=>b.onclick=()=>{ pTab=b.dataset.pt; renderParent(); });
+function renderParent(){
+  $$('.ptabs .tab').forEach(b=>b.classList.toggle('sel',b.dataset.pt===pTab));
+  ['alerts','kids','settings'].forEach(t=>$('#pt-'+t).style.display=t===pTab?'block':'none');
+  if(pTab==='alerts') renderAlerts(); if(pTab==='kids') renderKidsAdmin(); if(pTab==='settings') renderSettings();
+}
+function renderAlerts(){
+  const el=$('#pt-alerts'), fl=S.flags;
+  const unrev=fl.filter(f=>!f.reviewed).length;
+  el.innerHTML = `<p class="muted">${fl.length?`${unrev} unreviewed. High = possible safety risk; Medium = worth a gentle chat; Low = logged only.`:'No flags yet. 🎉 Flags appear here when a chat touches something not right for their age.'}</p>` +
+    fl.map(f=>`<div class="flag ${f.level} ${f.reviewed?'reviewed':''}"><div class="row" style="justify-content:space-between"><b>${f.level.toUpperCase()} · ${esc(f.kidName)}</b><span class="muted">${new Date(f.ts).toLocaleString()}</span></div>
+      <div><b>${esc(f.cat||'')}</b> — ${esc(f.reason||'')}</div><div class="ex">“${esc(f.text)}”</div>
+      <div class="row" style="margin-top:8px;justify-content:space-between"><span class="muted">${(f.sentVia&&f.sentVia.length)?'📲 Sent via '+f.sentVia.join(', '):(f.sent?'📲 Sent':(S.outbox.includes(f.id)?'⏳ Waiting to send':'In-app only'))}</span>
+      ${f.reviewed?'':`<button class="btn ghost small" data-rv="${f.id}">Mark reviewed</button>`}</div></div>`).join('');
+  $$('[data-rv]').forEach(b=>b.onclick=()=>{ S.flags.find(f=>f.id===b.dataset.rv).reviewed=true; save(); renderAlerts(); });
+}
+function renderKidsAdmin(){
+  const el=$('#pt-kids');
+  el.innerHTML=S.kids.map((k,i)=>{
+    tick(k); const p=k.pet, st=p?STAGES[stageIdx(p)]:null;
+    return `<div class="card" style="margin-bottom:14px">
+      <div class="row"><div class="field" style="flex:2;margin:0"><label>Name</label><input data-kn="${i}" value="${esc(k.name)}"></div>
+      <div class="field" style="flex:1;margin:0"><label>Age</label><input data-ka="${i}" inputmode="numeric" value="${k.age}"></div></div>
+      <div class="field"><label>Pet speaks</label><select data-kl="${i}"><option value="en">English</option><option value="zh">中文 Chinese</option><option value="both">English + 中文 practice</option></select></div>
+      ${p?`<p><b>${esc(p.name)}</b> · ${st.name} · ⭐${p.xp} XP · 🪙${p.coins} · 🔥${k.streak}-day streak<br>Today: ${Object.entries(TOPICS).map(([t,v])=>`${v.e}${k.checkin.date===today()&&k.checkin.done[t]?'✅':'▫️'}`).join(' ')}</p>`:'<p class="muted">No pet adopted yet.</p>'}
+      <details><summary>🧠 What ${p?esc(p.name):'the pet'} remembers (${k.memory.length}/${st?st.mem:6})</summary>
+        ${k.memory.length?k.memory.map((m,j)=>`<div class="memitem"><span>${esc(m.f)}</span><button class="btn ghost small" data-md="${i}:${j}">✖</button></div>`).join(''):'<p class="muted">Nothing yet.</p>'}</details>
+      <details><summary>💬 Recent chat</summary><div class="log">${k.chat.slice(-40).map(m=>`<div><b>${m.r==='u'?esc(k.name):(p?esc(p.name):'Pet')}:</b> ${esc(m.t)}</div>`).join('')||'—'}</div></details>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost small" data-coins="${i}">+20 🪙 reward</button><button class="btn ghost small" data-clr="${i}">Clear chat</button><button class="btn ghost small" data-rm="${i}" style="color:#d00">Remove child</button></div>
+    </div>`;}).join('') + `<button class="btn alt small" id="addkid">+ Add child</button>`;
+  S.kids.forEach((k,i)=>{ const s=el.querySelector(`[data-kl="${i}"]`); if(s) s.value=k.lang||'en'; });
+  $$('[data-kn]').forEach(x=>x.onchange=()=>{ S.kids[+x.dataset.kn].name=x.value.trim()||S.kids[+x.dataset.kn].name; save(); });
+  $$('[data-ka]').forEach(x=>x.onchange=()=>{ S.kids[+x.dataset.ka].age=+x.value||S.kids[+x.dataset.ka].age; save(); });
+  $$('[data-kl]').forEach(x=>x.onchange=()=>{ S.kids[+x.dataset.kl].lang=x.value; save(); });
+  $$('[data-md]').forEach(b=>b.onclick=()=>{ const [i,j]=b.dataset.md.split(':').map(Number); S.kids[i].memory.splice(j,1); save(); renderKidsAdmin(); });
+  $$('[data-coins]').forEach(b=>b.onclick=()=>{ const k=S.kids[+b.dataset.coins]; if(k.pet){k.pet.coins+=20; save(); toast('Reward sent! 🪙'); renderKidsAdmin();} });
+  $$('[data-clr]').forEach(b=>b.onclick=()=>{ if(confirm('Clear this chat history?')){ S.kids[+b.dataset.clr].chat=[]; save(); renderKidsAdmin(); } });
+  $$('[data-rm]').forEach(b=>b.onclick=()=>{ if(confirm('Remove this child and their pet? This cannot be undone.')){ S.kids.splice(+b.dataset.rm,1); save(); renderKidsAdmin(); } });
+  $('#addkid').onclick=()=>{ const n=prompt("Child's name?"); if(!n) return; const a=prompt('Age?','8'); S.kids.push(newKid(n.trim(),a)); save(); renderKidsAdmin(); };
+}
+function renderSettings(){
+  const P=S.parent, el=$('#pt-settings');
+  el.innerHTML=`
+  <div class="card"><h3>🧠 Pet brain</h3>
+    <div class="field"><label>Claude API key</label><input id="ps-key" value="${esc(P.apiKey)}" placeholder="sk-ant-..." autocomplete="off"></div>
+    <div class="field"><label>Model</label><select id="ps-model">
+      <option value="claude-haiku-5-5">Claude Haiku 5.5 — fast, lowest cost (recommended)</option>
+      <option value="claude-sonnet-5-5">Claude Sonnet 5.5 — smarter, costs more</option></select></div>
+    <div class="row"><button class="btn small" id="ps-test">Test brain</button><span class="muted" id="ps-testout"></span></div>
+    ${P.lastError?`<p class="muted">Last error: ${esc(P.lastError)}</p>`:''}
+    <label class="row" style="margin-top:10px"><input type="checkbox" id="ps-speak" ${P.autoSpeak?'checked':''}> Read replies aloud for kids aged 8 and under</label>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>📲 Alerts to you</h3>
+    <p class="muted">Set up one or more. Every alert goes to all channels you fill in. Your kids are not told about alerts.</p>
+    <div class="field"><label>Send an alert when level is at least</label><select id="ps-thr"><option value="low">Low (everything)</option><option value="medium">Medium (recommended)</option><option value="high">High only</option></select></div>
+    <p class="muted">All flags are always kept in 🚩 Alerts, whatever this setting.</p>
+    <details ${P.waKey?'':'open'}><summary>💬 WhatsApp ${P.waKey?'✅':''}</summary>
+      <ol class="muted" style="padding-left:18px;margin:6px 0">
+        <li>Go to <b>callmebot.com</b> → WhatsApp API, and save the bot's phone number shown there to your contacts.</li>
+        <li>On WhatsApp, send that contact: <b>I allow callmebot to send me messages</b></li>
+        <li>You'll get a reply with your <b>apikey</b>. Paste it below with your own number (with +65).</li></ol>
+      <div class="field"><label>Your WhatsApp number</label><input id="ps-wa" value="${esc(P.waPhone)}" placeholder="+6591234567" inputmode="tel"></div>
+      <div class="field"><label>CallMeBot apikey</label><input id="ps-wakey" value="${esc(P.waKey)}" autocomplete="off"></div>
+      <button class="btn small" data-test="WhatsApp">Send test WhatsApp</button>
+    </details>
+    <details ${P.mailUrl?'':'open'}><summary>📧 Email ${P.mailUrl?'✅':''}</summary>
+      <ol class="muted" style="padding-left:18px;margin:6px 0">
+        <li>Open <b>script.google.com</b> → New project. Paste the code from <b>alerts/email-alert-apps-script.gs</b>, and set your email and a secret word at the top.</li>
+        <li>Deploy → New deployment → Web app. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Approve the permissions.</li>
+        <li>Copy the Web app URL and paste it below with the same secret word.</li></ol>
+      <div class="field"><label>Web app URL</label><input id="ps-mail" value="${esc(P.mailUrl)}" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></div>
+      <div class="field"><label>Secret word</label><input id="ps-mailsec" value="${esc(P.mailSecret)}" autocomplete="off"></div>
+      <button class="btn small" data-test="Email">Send test email</button>
+    </details>
+    <details ${P.tgToken?'':''}><summary>✈️ Telegram ${P.tgChat?'✅':'(optional)'}</summary>
+      <ol class="muted" style="padding-left:18px;margin:6px 0">
+        <li>In Telegram, open <b>@BotFather</b>, send <b>/newbot</b>, copy the token.</li>
+        <li>Paste it below, then send your new bot any message (e.g. "hi").</li>
+        <li>Tap <b>Find my chat ID</b>, then send a test.</li></ol>
+      <div class="field"><label>Bot token</label><input id="ps-tg" value="${esc(P.tgToken)}" placeholder="123456:ABC..." autocomplete="off"></div>
+      <div class="field"><label>Your chat ID</label><input id="ps-chat" value="${esc(P.tgChat)}"></div>
+      <div class="row" style="flex-wrap:wrap"><button class="btn ghost small" id="ps-find">Find my chat ID</button><button class="btn small" data-test="Telegram">Send test Telegram</button></div>
+    </details>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>🔑 Parent PIN</h3>
+    <div class="field"><label>New 4-digit PIN</label><input id="ps-pin" inputmode="numeric" maxlength="4" type="password"></div>
+    <button class="btn ghost small" id="ps-pinsave">Change PIN</button></div>
+  <div class="card" style="margin-top:14px"><h3>💾 Backup</h3><p class="muted">Copy this text somewhere safe to move pets to a new phone.</p>
+    <div class="row"><button class="btn ghost small" id="ps-export">Show backup</button><button class="btn ghost small" id="ps-import">Restore…</button></div>
+    <textarea id="ps-data" style="width:100%;height:90px;margin-top:8px;display:none;border-radius:12px;border:2px solid #eee"></textarea></div>
+  <p class="muted" style="text-align:center;margin:18px 0">Data is stored only on this phone. Chats are sent to the Claude API to generate replies.</p>`;
+  $('#ps-model').value=P.model||'claude-haiku-5-5'; $('#ps-thr').value=P.threshold||'medium';
+  $('#ps-key').onchange=e=>{P.apiKey=e.target.value.trim(); save();};
+  $('#ps-model').onchange=e=>{P.model=e.target.value; save();};
+  $('#ps-speak').onchange=e=>{P.autoSpeak=e.target.checked; save();};
+  $('#ps-tg').onchange=e=>{P.tgToken=e.target.value.trim(); save();};
+  $('#ps-chat').onchange=e=>{P.tgChat=e.target.value.trim(); save();};
+  $('#ps-thr').onchange=e=>{P.threshold=e.target.value; save();};
+  $('#ps-test').onclick=async()=>{ const o=$('#ps-testout'); o.textContent='Thinking…';
+    try{ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':P.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:P.model||'claude-haiku-5-5',max_tokens:40,messages:[{role:'user',content:'Say hello like a cat in 6 words.'}]})});
+      const j=await r.json(); o.textContent = r.ok ? '✅ '+j.content[0].text : '❌ '+(j.error&&j.error.message||r.status); if(r.ok){P.lastError=''; save();} }catch(e){ o.textContent='❌ '+e.message; } };
+  $('#ps-find').onclick=async()=>{ try{ const r=await fetch(`https://api.telegram.org/bot${P.tgToken}/getUpdates`); const j=await r.json();
+      const m=(j.result||[]).reverse().find(u=>u.message&&u.message.chat); if(!m) return toast('No message found — send your bot "hi" first');
+      P.tgChat=String(m.message.chat.id); $('#ps-chat').value=P.tgChat; save(); toast('Found it! ✅'); }catch(e){ toast('Could not reach Telegram: '+e.message); } };
+  $('#ps-wa').onchange=e=>{P.waPhone=e.target.value.trim(); save();};
+  $('#ps-wakey').onchange=e=>{P.waKey=e.target.value.trim(); save();};
+  $('#ps-mail').onchange=e=>{P.mailUrl=e.target.value.trim(); save();};
+  $('#ps-mailsec').onchange=e=>{P.mailSecret=e.target.value.trim(); save();};
+  $$('[data-test]').forEach(b=>b.onclick=async()=>{ const c=b.dataset.test; $$('#pt-settings input').forEach(i=>i.dispatchEvent(new Event('change')));
+    try{ await SENDERS[c]('🐾 SmartPet test alert — '+c+' alerts are working!','SmartPet test alert'); toast('Sent! Check '+c+' 📲'); flushOutbox(); }catch(e){ toast('Failed: '+e.message); } });
+  $('#ps-pinsave').onclick=()=>{ const v=$('#ps-pin').value.trim(); if(!/^\d{4}$/.test(v)) return toast('PIN must be 4 digits'); P.pin=v; save(); toast('PIN changed'); };
+  $('#ps-export').onclick=()=>{ const t=$('#ps-data'); t.style.display='block'; t.value=JSON.stringify(S); t.select(); };
+  $('#ps-import').onclick=()=>{ const t=$('#ps-data'); if(t.style.display!=='block'||!t.value.trim()){ t.style.display='block'; t.value=''; return toast('Paste the backup text, then tap Restore again'); }
+    try{ const d=JSON.parse(t.value); if(!d.kids) throw 0; if(confirm('Replace everything on this phone with the backup?')){ S=d; save(); toast('Restored!'); renderParent(); } }catch(e){ toast('That backup text is not valid'); } };
+}
+
+/* ---------------- boot ---------------- */
+load();
+if(!S.parent.setupDone) startSetup(); else goPick();
+setInterval(()=>{ if(kid&&kid.pet&&$('#scr-home').classList.contains('on')){ tick(kid); renderHome(); save(); } }, 60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ flushOutbox(); if(kid&&kid.pet) renderHome(); } });
+</script>
+</body>
+</html>

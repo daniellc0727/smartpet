@@ -1,0 +1,18 @@
+{
+  "name": "smartpet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SmartPet - a caring AI cat for each child",
+  "scripts": {
+    "icons": "capacitor-assets generate --android",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0"
+  }
+}

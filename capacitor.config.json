@@ -1,0 +1,8 @@
+{
+  "appId": "com.family.smartpet",
+  "appName": "SmartPet",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}
