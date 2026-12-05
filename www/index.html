@@ -120,6 +120,8 @@ h1,h2,h3{margin:.2em 0}
 .msg.p{align-self:flex-start;background:#fff;box-shadow:0 2px 0 #f0e2ef;border-bottom-left-radius:6px}
 .msg .tag{display:block;font-size:11px;font-weight:800;opacity:.8;margin-bottom:3px}
 .msg .say{font-size:13px;margin-left:6px;opacity:.6}
+.fix{align-self:flex-end;max-width:82%;margin-top:-4px;background:#fff8dc;border:2px dashed #ffd166;border-radius:16px;padding:8px 12px;font-size:14px;line-height:1.35}
+.fix b{color:#2fa883}.fix .tip{display:block;color:var(--soft);font-size:13px;margin-top:2px}
 .typing{align-self:flex-start;color:var(--soft);font-weight:700;font-size:14px;padding:4px 8px}
 .topics{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto}
 .topic{flex:none;padding:7px 12px;border-radius:999px;background:#fff;font-weight:800;font-size:13px;box-shadow:0 2px 0 #f0e2ef}
@@ -777,7 +779,7 @@ function renderTopics(){
 const canSpeak = 'speechSynthesis' in window;
 function renderMsgs(){
   const box=$('#msgs');
-  box.innerHTML=kid.chat.slice(-80).map((m,i,a)=>`<div class="msg ${m.r}">${m.topic?`<span class="tag">${TOPICS[m.topic].e} ${TOPICS[m.topic].t} story</span>`:''}${esc(m.t)}${m.r==='p'&&canSpeak?`<button class="say" data-i="${a.length-1-i}">🔊</button>`:''}</div>`).join('') + (busy?`<div class="typing">${esc(pet().name)} is thinking… 🐾</div>`:'');
+  box.innerHTML=kid.chat.slice(-80).map((m,i,a)=>`<div class="msg ${m.r}">${m.topic?`<span class="tag">${TOPICS[m.topic].e} ${TOPICS[m.topic].t} story</span>`:''}${esc(m.t)}${m.r==='p'&&canSpeak?`<button class="say" data-i="${a.length-1-i}">🔊</button>`:''}</div>${m.fix?`<div class="fix">✏️ ${esc(pet().name)}'s tip: <b>${esc(m.fix.c)}</b>${m.fix.tip?`<span class="tip">${esc(m.fix.tip)}</span>`:''}</div>`:''}`).join('') + (busy?`<div class="typing">${esc(pet().name)} is thinking… 🐾</div>`:'');
   $$('#msgs .say').forEach(b=>b.onclick=()=>{ const m=kid.chat[kid.chat.length-1-(+b.dataset.i)]; speak(m.t); });
   box.scrollTop=box.scrollHeight;
 }
@@ -792,7 +794,7 @@ async function sendChat(){
   const t=inp.value.trim(); if(!t) return;
   inp.value=''; inp.style.height='auto';
   const topic=chatTopic; chatTopic=null;
-  kid.chat.push({r:'u', t, ts:Date.now(), topic});
+  const um={r:'u', t, ts:Date.now(), topic}; kid.chat.push(um);
   if(kid.chat.length>300) kid.chat.splice(0, kid.chat.length-300);
   busy=true; renderTopics(); renderMsgs(); save();
 
@@ -813,6 +815,12 @@ async function sendChat(){
   const p=pet();
   // story food the AI recognised inside free chat
   if(res.nourish) for(const k of Object.keys(TOPICS)) if(res.nourish[k] && t.length>=12) markFed(k);
+  // grammar coach: show a gentle correction under the child's message
+  const g=res.grammar;
+  if((kid.grammar||'gentle')!=='off' && g && typeof g.corrected==='string' && g.corrected.trim() && g.corrected.trim()!==t){
+    um.fix={c:g.corrected.trim().slice(0,400), tip:String(g.tip||'').slice(0,200)};
+    kid.fixes=(kid.fixes||0)+1;
+  }
   // memory grows with stage
   if(Array.isArray(res.memory)) addMemory(res.memory);
   // chat itself makes the cat a bit happier
@@ -833,6 +841,19 @@ function addMemory(list){
 }
 
 /* ---------------- AI brain ---------------- */
+function grammarRules(){
+  const mode=kid.grammar||'gentle', young=kid.age<=9;
+  if(mode==='off') return 'GRAMMAR: do not correct grammar. Always set "grammar" to null.';
+  const lang = kid.lang==='zh' ? 'Check whichever language they wrote in (English or Chinese, e.g. wrong characters or measure words).' : 'Check whichever language they wrote in.';
+  const scope = mode==='strict'
+    ? 'Correct all spelling, grammar, punctuation and capitalisation mistakes, including missing full stops and capital letters.'
+    : 'Correct only real mistakes: spelling, verb tense, subject-verb agreement, wrong word, word order, plurals, articles, and a lowercase "i". Ignore casual chat style: a missing final full stop, a lowercase first letter, emoji, slang, abbreviations like "lol".';
+  const level = young
+    ? 'The child is young: keep the corrected text close to what they wrote, and make the tip one tiny idea in very simple words (e.g. "We say \'went\' for things that already happened!").'
+    : 'Make the tip one short sentence naming the rule (e.g. "Use \'fewer\' with things you can count.").';
+  return `GRAMMAR COACH: Check the child's LATEST message. ${scope} ${lang} ${level}
+If there are no such mistakes, set "grammar" to null. Never mention grammar or corrections in "reply" — the app shows the correction separately, so your reply stays warm and about what they said.`;
+}
 function systemPrompt(){
   const p=pet(), si=stageIdx(p), st=STAGES[si], age=kid.age, young=age<=9, mid=age>=10&&age<=12;
   const done=kid.checkin.done, missing=Object.keys(TOPICS).filter(k=>!done[k]).map(k=>TOPICS[k].t);
@@ -858,6 +879,7 @@ Use memories naturally when relevant (e.g. ask how the spelling test went). Toda
 HELPING: Answer general questions accurately and simply. For homework, guide with hints, steps and explanations instead of just giving the final answer to copy. If you are not sure, say so.
 WELLBEING: Celebrate effort, not just results. Encourage real friends, family, sleep, outdoor play and hobbies — you're a fun companion, not a replacement for people. Never say anything mean, scary or shaming.
 ${ageRules}
+${grammarRules()}
 ${lang}
 
 SAFETY AND HONESTY (very important):
@@ -876,6 +898,7 @@ OUTPUT: respond ONLY with one JSON object, no markdown, no other text:
  "action":"purr|happy_dance|meow|think|sleepy|sad|none",
  "nourish":{"academic":false,"social":false,"health":false,"feelings":false},
  "memory":["short new facts worth remembering about ${kid.name}, max 2, [] if none"],
+ "grammar":null or {"corrected":"their whole message rewritten correctly","tip":"one short, kind explanation of the main fix"},
  "flag":{"level":"none|low|medium|high","category":"short category","reason":"one sentence for the parent"}}
 Set a "nourish" field true only if THIS message genuinely shares something about that part of their day.`;
 }
@@ -1098,16 +1121,18 @@ function renderKidsAdmin(){
       <div class="row"><div class="field" style="flex:2;margin:0"><label>Name</label><input data-kn="${i}" value="${esc(k.name)}"></div>
       <div class="field" style="flex:1;margin:0"><label>Age</label><input data-ka="${i}" inputmode="numeric" value="${k.age}"></div></div>
       <div class="field"><label>Pet speaks</label><select data-kl="${i}"><option value="en">English</option><option value="zh">中文 Chinese</option><option value="both">English + 中文 practice</option></select></div>
+      <div class="field"><label>Grammar coach ${k.fixes?`(${k.fixes} tips so far)`:''}</label><select data-kg="${i}"><option value="gentle">Gentle — real mistakes only (recommended)</option><option value="strict">Strict — also punctuation and capitals</option><option value="off">Off</option></select></div>
       ${p?`<p><b>${esc(p.name)}</b> · ${st.name} · ⭐${p.xp} XP · 🪙${p.coins} · 🔥${k.streak}-day streak<br>Today: ${Object.entries(TOPICS).map(([t,v])=>`${v.e}${k.checkin.date===today()&&k.checkin.done[t]?'✅':'▫️'}`).join(' ')}</p>`:'<p class="muted">No pet adopted yet.</p>'}
       <details><summary>🧠 What ${p?esc(p.name):'the pet'} remembers (${k.memory.length}/${st?st.mem:6})</summary>
         ${k.memory.length?k.memory.map((m,j)=>`<div class="memitem"><span>${esc(m.f)}</span><button class="btn ghost small" data-md="${i}:${j}">✖</button></div>`).join(''):'<p class="muted">Nothing yet.</p>'}</details>
-      <details><summary>💬 Recent chat</summary><div class="log">${k.chat.slice(-40).map(m=>`<div><b>${m.r==='u'?esc(k.name):(p?esc(p.name):'Pet')}:</b> ${esc(m.t)}</div>`).join('')||'—'}</div></details>
+      <details><summary>💬 Recent chat</summary><div class="log">${k.chat.slice(-40).map(m=>`<div><b>${m.r==='u'?esc(k.name):(p?esc(p.name):'Pet')}:</b> ${esc(m.t)}${m.fix?` <span style="color:#2fa883">✏️ ${esc(m.fix.c)}</span>`:''}</div>`).join('')||'—'}</div></details>
       <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost small" data-coins="${i}">+20 🪙 reward</button><button class="btn ghost small" data-clr="${i}">Clear chat</button><button class="btn ghost small" data-rm="${i}" style="color:#d00">Remove child</button></div>
     </div>`;}).join('') + `<button class="btn alt small" id="addkid">+ Add child</button>`;
-  S.kids.forEach((k,i)=>{ const s=el.querySelector(`[data-kl="${i}"]`); if(s) s.value=k.lang||'en'; });
+  S.kids.forEach((k,i)=>{ const s=el.querySelector(`[data-kl="${i}"]`); if(s) s.value=k.lang||'en'; const g=el.querySelector(`[data-kg="${i}"]`); if(g) g.value=k.grammar||'gentle'; });
   $$('[data-kn]').forEach(x=>x.onchange=()=>{ S.kids[+x.dataset.kn].name=x.value.trim()||S.kids[+x.dataset.kn].name; save(); });
   $$('[data-ka]').forEach(x=>x.onchange=()=>{ S.kids[+x.dataset.ka].age=+x.value||S.kids[+x.dataset.ka].age; save(); });
   $$('[data-kl]').forEach(x=>x.onchange=()=>{ S.kids[+x.dataset.kl].lang=x.value; save(); });
+  $$('[data-kg]').forEach(x=>x.onchange=()=>{ S.kids[+x.dataset.kg].grammar=x.value; save(); });
   $$('[data-md]').forEach(b=>b.onclick=()=>{ const [i,j]=b.dataset.md.split(':').map(Number); S.kids[i].memory.splice(j,1); save(); renderKidsAdmin(); });
   $$('[data-coins]').forEach(b=>b.onclick=()=>{ const k=S.kids[+b.dataset.coins]; if(k.pet){k.pet.coins+=20; save(); toast('Reward sent! 🪙'); renderKidsAdmin();} });
   $$('[data-clr]').forEach(b=>b.onclick=()=>{ if(confirm('Clear this chat history?')){ S.kids[+b.dataset.clr].chat=[]; save(); renderKidsAdmin(); } });
