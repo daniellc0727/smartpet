@@ -23,8 +23,10 @@ Open `www/index.html` in Chrome on your computer. Everything works, including th
 
 ## First-run parent setup
 1. Set a 4-digit **parent PIN**, enter each child's name and age (the age changes what's appropriate).
-2. Paste a **Claude API key** from console.anthropic.com (the cat still works without it, but only with simple cat replies).
-   The default model is Claude Haiku 5.5, which costs very little for a few chats a day. You can switch to Sonnet in Settings.
+2. Paste an AI key. The app recognises which kind it is (without one, the cat only gives simple cat replies):
+   - **Claude**: platform.claude.com → Settings → API keys (prepaid credits). Default model: Claude Haiku 5.5.
+   - **Gemini**: aistudio.google.com → Get API key. Default model: `gemini-flash-latest`, which always points to Google's newest Flash model. You can type any other model name in Settings.
+   Switch between them any time in 🔒 → Settings → Which AI?
 3. In 🔒 → Settings → **Alerts to you**, set up one or more:
    - **WhatsApp** (free CallMeBot, personal use): save the bot's number from callmebot.com, then WhatsApp it *I allow callmebot to send me messages*. Paste the apikey it replies with, plus your own number (+65…).
    - **Email** (free, sent from your own Gmail): paste `alerts/email-alert-apps-script.gs` into a new project at script.google.com, set your email and a secret word, and deploy it as a Web app (Execute as: Me, Access: Anyone). Then paste the URL and the secret word into the app.
@@ -55,4 +57,4 @@ Do the setup on **each phone**. Data lives only on that phone. Use Settings → 
 
 ## Notes
 - The API key is stored on the phone, behind the parent PIN screen. Use a key with a monthly spend limit set in the Anthropic console.
-- Chats are sent to the Claude API to generate replies. Nothing else leaves the phone except the alerts. A WhatsApp alert passes through CallMeBot's servers, so turn on email only if you'd rather alerts stay within Google.
+- Chats are sent to the AI you chose (Claude or Gemini) to generate replies. If Gemini refuses a message on safety grounds, the cat answers kindly and you get a medium alert. Nothing else leaves the phone except the alerts. A WhatsApp alert passes through CallMeBot's servers, so turn on email only if you'd rather alerts stay within Google.
